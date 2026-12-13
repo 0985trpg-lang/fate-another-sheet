@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fate/TRPG another キャラクターシート作成ツール</title>
-  <!-- URL共有用の圧縮ライブラリ (LZ-String) -->
+  <title>Fate/TRPG another キャラクターシート管理</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
   <style>
     :root {
-      --bg-color: #0f111a;
-      --panel-bg: #1a1d2d;
-      --border-color: #2e344e;
-      --accent-gold: #d4af37;
+      --bg-color: #d8dce3;
+      --dark-bg: #1e2028;
+      --dark-panel: #272a36;
+      --border-color: #3b4052;
+      --accent-gold: #f59e0b;
       --accent-crimson: #9e2a2b;
       --accent-ccfolia: #0ea5e9;
-      --text-main: #e2e8f0;
+      --text-light: #f1f5f9;
       --text-muted: #94a3b8;
+      --text-dark: #1e293b;
     }
 
     * {
@@ -27,96 +28,294 @@
     body {
       font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
       background-color: var(--bg-color);
-      color: var(--text-main);
-      line-height: 1.6;
-      padding-bottom: 60px;
+      color: var(--text-dark);
+      line-height: 1.5;
+      min-height: 100vh;
     }
 
-    header {
-      background: linear-gradient(135deg, #161925 0%, #241722 100%);
-      border-bottom: 2px solid var(--accent-gold);
-      padding: 16px 24px;
+    /* トップヘッダー（画像風のダークバー） */
+    .top-bar {
+      background-color: var(--dark-bg);
+      color: var(--text-light);
+      height: 52px;
+      padding: 0 16px;
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
+      justify-content: space-between;
       gap: 12px;
+      border-bottom: 1px solid #111318;
+      position: sticky;
+      top: 0;
+      z-index: 100;
     }
 
-    header h1 {
-      font-size: 1.4rem;
-      color: var(--accent-gold);
-      letter-spacing: 0.05em;
+    .brand-title {
+      font-weight: bold;
+      font-size: 1rem;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      cursor: pointer;
     }
 
-    .toolbar {
+    .top-controls {
       display: flex;
-      gap: 8px;
+      align-items: center;
+      gap: 6px;
       flex-wrap: wrap;
     }
 
-    button, .file-label {
-      background-color: #262b40;
-      color: var(--text-main);
-      border: 1px solid var(--accent-gold);
-      padding: 6px 14px;
-      border-radius: 4px;
+    .top-btn {
+      background-color: #2f3342;
+      color: var(--text-light);
+      border: 1px solid #474d63;
+      padding: 5px 11px;
+      border-radius: 3px;
+      font-size: 0.8rem;
       cursor: pointer;
-      font-size: 0.85rem;
-      transition: all 0.2s;
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      transition: 0.15s;
+      white-space: nowrap;
     }
 
-    button:hover, .file-label:hover {
-      background-color: var(--accent-gold);
-      color: #0f111a;
-      font-weight: bold;
-    }
-
-    button.primary {
-      background-color: var(--accent-crimson);
-      border-color: #e63946;
+    .top-btn:hover, .top-btn.active {
+      background-color: #474d63;
+      border-color: var(--accent-gold);
       color: #fff;
     }
 
-    button.primary:hover {
-      background-color: #c1121f;
+    .top-btn.gold {
+      border-color: var(--accent-gold);
+      color: #fde68a;
     }
 
-    button.ccfolia {
+    .top-btn.ccfolia {
       background-color: #0369a1;
       border-color: var(--accent-ccfolia);
       color: #fff;
     }
 
-    button.ccfolia:hover {
+    .top-btn.ccfolia:hover {
       background-color: var(--accent-ccfolia);
-      color: #0f111a;
+      color: #0f172a;
       font-weight: bold;
     }
 
-    .container {
-      max-width: 1100px;
-      margin: 24px auto;
-      padding: 0 16px;
+    /* 一覧ビュー + 右サイドフィルター */
+    .gallery-layout {
+      display: flex;
+      min-height: calc(100vh - 52px);
     }
 
-    /* タイプ選択タブ */
+    .gallery-main {
+      flex: 1;
+      padding: 20px;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 16px;
+      max-width: 1100px;
+    }
+
+    .char-card {
+      position: relative;
+      height: 250px;
+      background-color: #232631;
+      border: 2px solid transparent;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.15s, border-color 0.15s;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .char-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent-gold);
+    }
+
+    .char-card img.card-portrait {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      z-index: 1;
+    }
+
+    .char-card .no-img-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      font-size: 0.8rem;
+      z-index: 1;
+      background: linear-gradient(180deg, #2b2f3d 0%, #171921 100%);
+    }
+
+    .card-type-badge {
+      position: relative;
+      z-index: 2;
+      align-self: flex-start;
+      background-color: rgba(15, 17, 26, 0.85);
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      margin: 8px;
+      border-left: 3px solid var(--accent-gold);
+    }
+
+    .card-footer {
+      position: relative;
+      z-index: 2;
+      background: linear-gradient(transparent, rgba(10, 12, 18, 0.92) 35%, rgba(10, 12, 18, 0.98));
+      padding: 18px 10px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .card-name {
+      color: #fff;
+      font-weight: bold;
+      font-size: 0.92rem;
+      text-shadow: 0 1px 3px #000;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-stripe {
+      width: 28px;
+      height: 10px;
+      flex-shrink: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--accent-gold),
+        var(--accent-gold) 4px,
+        #1e2028 4px,
+        #1e2028 8px
+      );
+    }
+
+    .card-delete-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 5;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background-color: rgba(15, 23, 42, 0.75);
+      color: #fca5a5;
+      font-size: 0.75rem;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .char-card:hover .card-delete-btn {
+      display: flex;
+    }
+
+    .card-delete-btn:hover {
+      background-color: #dc2626;
+      color: #fff;
+    }
+
+    /* 新規追加カード（点線枠＋「＋」） */
+    .add-card {
+      height: 250px;
+      background-color: rgba(255, 255, 255, 0.35);
+      border: 2px dashed #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.4rem;
+      color: #64748b;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .add-card:hover {
+      background-color: rgba(255, 255, 255, 0.65);
+      border-color: var(--accent-gold);
+      color: #d97706;
+    }
+
+    /* 右サイドバー（画像右側のフィルターバー風） */
+    .right-sidebar {
+      width: 130px;
+      background-color: var(--dark-bg);
+      color: var(--text-light);
+      display: flex;
+      flex-direction: column;
+      padding-top: 8px;
+      flex-shrink: 0;
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      padding: 12px 14px;
+      text-align: left;
+      font-size: 0.85rem;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+    }
+
+    .filter-btn:hover {
+      background-color: #2b2f3d;
+      color: #fff;
+    }
+
+    .filter-btn.active {
+      background-color: #2b2f3d;
+      color: var(--accent-gold);
+      border-left-color: var(--accent-gold);
+      font-weight: bold;
+    }
+
+    .storage-status {
+      position: fixed;
+      bottom: 10px;
+      left: 14px;
+      font-size: 0.75rem;
+      color: #64748b;
+      z-index: 50;
+    }
+
+    /* 編集ビュー（ダークテーマ） */
+    .editor-container {
+      max-width: 1120px;
+      margin: 20px auto;
+      padding: 0 16px 60px;
+      color: var(--text-light);
+    }
+
     .type-tabs {
       display: flex;
       gap: 8px;
-      margin-bottom: 20px;
-      border-bottom: 1px solid var(--border-color);
-      padding-bottom: 12px;
+      margin-bottom: 18px;
     }
 
     .type-tab {
       flex: 1;
       text-align: center;
-      padding: 12px;
-      background-color: var(--panel-bg);
+      padding: 10px;
+      background-color: var(--dark-panel);
       border: 1px solid var(--border-color);
       border-radius: 6px;
       cursor: pointer;
@@ -125,24 +324,22 @@
 
     .type-tab.active {
       border-color: var(--accent-gold);
-      background: linear-gradient(180deg, rgba(212,175,55,0.15) 0%, rgba(26,29,45,1) 100%);
-      box-shadow: 0 0 10px rgba(212, 175, 55, 0.2);
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.18) 0%, var(--dark-panel) 100%);
     }
 
     .type-tab h2 {
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       color: var(--accent-gold);
     }
 
     .type-tab p {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--text-muted);
     }
 
-    /* グリッドレイアウト */
     .grid-2 {
       display: grid;
-      grid-template-columns: 320px 1fr;
+      grid-template-columns: 310px 1fr;
       gap: 20px;
     }
 
@@ -150,50 +347,57 @@
       .grid-2 {
         grid-template-columns: 1fr;
       }
+      .right-sidebar {
+        width: 88px;
+      }
     }
 
     .panel {
-      background-color: var(--panel-bg);
+      background-color: var(--dark-panel);
       border: 1px solid var(--border-color);
       border-radius: 8px;
-      padding: 18px;
-      margin-bottom: 20px;
+      padding: 16px;
+      margin-bottom: 18px;
     }
 
     .panel-title {
-      font-size: 1.05rem;
+      font-size: 1rem;
       color: var(--accent-gold);
       border-left: 4px solid var(--accent-gold);
       padding-left: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
 
-    /* フォーム要素 */
     .form-group {
       margin-bottom: 12px;
     }
 
-    label {
+    .editor-container label {
       display: block;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--text-muted);
       margin-bottom: 4px;
     }
 
-    input[type="text"], input[type="number"], select, textarea {
+    .editor-container input[type="text"],
+    .editor-container input[type="number"],
+    .editor-container select,
+    .editor-container textarea {
       width: 100%;
-      background-color: #0f111a;
+      background-color: #14161f;
       border: 1px solid var(--border-color);
-      color: var(--text-main);
-      padding: 8px 10px;
+      color: var(--text-light);
+      padding: 7px 10px;
       border-radius: 4px;
       font-size: 0.9rem;
     }
 
-    input:focus, select:focus, textarea:focus {
+    .editor-container input:focus,
+    .editor-container select:focus,
+    .editor-container textarea:focus {
       outline: none;
       border-color: var(--accent-gold);
     }
@@ -210,11 +414,10 @@
       gap: 10px;
     }
 
-    /* 立ち絵エリア */
     .portrait-box {
       width: 100%;
-      height: 360px;
-      background-color: #0a0c12;
+      height: 340px;
+      background-color: #11131a;
       border: 1px dashed var(--border-color);
       border-radius: 6px;
       display: flex;
@@ -222,7 +425,6 @@
       justify-content: center;
       overflow: hidden;
       margin-bottom: 10px;
-      position: relative;
     }
 
     .portrait-box img {
@@ -231,42 +433,78 @@
       object-fit: contain;
     }
 
-    /* パラメーター表 */
+    /* 数値入力＋自動ランク表示カード */
     .param-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
       gap: 10px;
     }
 
     .param-card {
-      background-color: #121521;
+      background-color: #14161f;
       border: 1px solid var(--border-color);
       padding: 10px;
       border-radius: 6px;
       text-align: center;
     }
 
-    .param-card label {
+    .param-card .param-label {
       font-weight: bold;
       color: var(--accent-gold);
+      font-size: 0.85rem;
+      margin-bottom: 6px;
     }
 
-    /* 動的リスト（スキル・宝具・礼装など） */
+    .param-card input[type="number"] {
+      text-align: center;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .rank-badge {
+      display: inline-block;
+      min-width: 54px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background-color: #272a36;
+      border: 1px solid var(--accent-gold);
+      color: #fde68a;
+      font-weight: bold;
+      font-size: 0.85rem;
+    }
+
     .list-item {
-      background-color: #121521;
+      background-color: #14161f;
       border: 1px solid var(--border-color);
       border-radius: 6px;
-      padding: 12px;
+      padding: 10px;
       margin-bottom: 10px;
-      position: relative;
+    }
+
+    .btn-small {
+      background-color: #2f3342;
+      color: var(--text-light);
+      border: 1px solid var(--accent-gold);
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .btn-small:hover {
+      background-color: var(--accent-gold);
+      color: #11131a;
+      font-weight: bold;
     }
 
     .btn-remove {
       background-color: transparent;
       border: 1px solid #ef4444;
-      color: #ef4444;
+      color: #fca5a5;
       padding: 2px 8px;
+      border-radius: 4px;
       font-size: 0.75rem;
+      cursor: pointer;
     }
 
     .btn-remove:hover {
@@ -274,21 +512,20 @@
       color: #fff;
     }
 
-    /* 通知トースト */
     #toast {
       position: fixed;
       bottom: 20px;
       right: 20px;
       background-color: var(--accent-gold);
-      color: #0f111a;
+      color: #11131a;
       font-weight: bold;
-      padding: 12px 20px;
+      padding: 10px 18px;
       border-radius: 6px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.3s;
-      z-index: 1000;
+      transition: opacity 0.25s;
+      z-index: 2000;
     }
 
     #toast.show {
@@ -302,654 +539,864 @@
 </head>
 <body>
 
-<header>
-  <h1>Fate/TRPG another キャラクターシート</h1>
-  <div class="toolbar">
-    <button class="ccfolia" onclick="copyCcfoliaData()">ココフォリア駒コピー</button>
-    <button onclick="saveToLocal()">ブラウザ保存</button>
-    <button onclick="exportJSON()">JSON保存</button>
-    <label class="file-label">
-      JSON読込
-      <input type="file" id="jsonInput" accept=".json" class="hidden" onchange="importJSON(event)">
-    </label>
-    <button class="primary" onclick="generateShareURL()">共有URLコピー</button>
-    <button onclick="resetForm()">新規作成</button>
-  </div>
-</header>
+  <!-- 共通トップバー -->
+  <header class="top-bar">
+    <div class="brand-title" onclick="goToGallery()">Fate/TRPG another キャラシ管理</div>
 
-<div class="container">
-  <!-- Type I 〜 Type III 切り替えタブ -->
-  <div class="type-tabs">
-    <div class="type-tab active" data-type="type1" onclick="switchType('type1')">
-      <h2>Type I</h2>
-      <p>サーヴァント / 英霊型</p>
+    <!-- 一覧画面用ツールバー -->
+    <div id="galleryToolbar" class="top-controls">
+      <button class="top-btn active" id="sortOrderBtn" onclick="setSortMode('order')">登録順</button>
+      <button class="top-btn" id="sortNameBtn" onclick="setSortMode('name')">名前順</button>
+      <button class="top-btn gold" onclick="createNewCharacter()">＋ 新規作成</button>
+      <button class="top-btn" onclick="exportAllJSON()">全データJSON保存</button>
+      <label class="top-btn">
+        JSON読込
+        <input type="file" id="jsonImportInput" accept=".json" class="hidden" onchange="importJSON(event)">
+      </label>
     </div>
-    <div class="type-tab" data-type="type2" onclick="switchType('type2')">
-      <h2>Type II</h2>
-      <p>マスター / 魔術師・代行者型</p>
+
+    <!-- 編集画面用ツールバー -->
+    <div id="editorToolbar" class="top-controls hidden">
+      <button class="top-btn" onclick="goToGallery()">← 一覧へ戻る（保存）</button>
+      <button class="top-btn ccfolia" onclick="copyCcfoliaData()">ココフォリア駒コピー</button>
+      <button class="top-btn" onclick="exportCurrentJSON()">JSON保存</button>
+      <button class="top-btn gold" onclick="generateShareURL()">共有URLコピー</button>
+      <button class="top-btn" onclick="deleteCurrentCharacter()">削除</button>
     </div>
-    <div class="type-tab" data-type="type3" onclick="switchType('type3')">
-      <h2>Type III</h2>
-      <p>特殊・混成 / 亜種・異能型</p>
-    </div>
+  </header>
+
+  <!-- 1. 複数キャラクター一覧ビュー -->
+  <div id="galleryView" class="gallery-layout">
+    <main class="gallery-main">
+      <div id="cardGrid" class="card-grid"></div>
+    </main>
+
+    <aside class="right-sidebar">
+      <button class="filter-btn active" data-filter="all" onclick="setFilterType('all')">ALL</button>
+      <button class="filter-btn" data-filter="type1" onclick="setFilterType('type1')">Type I</button>
+      <button class="filter-btn" data-filter="type2" onclick="setFilterType('type2')">Type II</button>
+      <button class="filter-btn" data-filter="type3" onclick="setFilterType('type3')">Type III</button>
+    </aside>
+
+    <div class="storage-status">ブラウザ保存済み（複数キャラ対応）</div>
   </div>
 
-  <div class="grid-2">
-    <!-- 左カラム：立ち絵 & リソース -->
-    <div>
-      <div class="panel">
-        <div class="panel-title">キャラクター立ち絵</div>
-        <div class="portrait-box" id="portraitPreview">
-          <span style="color: var(--text-muted); font-size: 0.85rem;">画像未選択</span>
-        </div>
-        <label class="file-label" style="width: 100%; justify-content: center;">
-          画像を選択する
-          <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="previewImage(event)">
-        </label>
+  <!-- 2. キャラクター編集ビュー -->
+  <div id="editorView" class="editor-container hidden">
+    <div class="type-tabs">
+      <div class="type-tab active" data-type="type1" onclick="switchType('type1')">
+        <h2>Type I</h2>
+        <p>サーヴァント / 英霊型</p>
       </div>
+      <div class="type-tab" data-type="type2" onclick="switchType('type2')">
+        <h2>Type II</h2>
+        <p>マスター / 魔術師・代行者型</p>
+      </div>
+      <div class="type-tab" data-type="type3" onclick="switchType('type3')">
+        <h2>Type III</h2>
+        <p>特殊・混成 / 亜種・異能型</p>
+      </div>
+    </div>
 
-      <div class="panel">
-        <div class="panel-title">リソース・状態値</div>
-        <div class="row-2">
-          <div class="form-group">
-            <label>HP（現在 / 最大）</label>
-            <div class="row-2">
-              <input type="number" id="hpCurrent" value="30">
-              <input type="number" id="hpMax" value="30">
-            </div>
+    <div class="grid-2">
+      <!-- 左カラム -->
+      <div>
+        <div class="panel">
+          <div class="panel-title">キャラクター立ち絵</div>
+          <div class="portrait-box" id="portraitPreview">
+            <span style="color: var(--text-muted); font-size: 0.85rem;">画像未選択</span>
           </div>
-          <div class="form-group">
-            <label>MP / 魔力（現在 / 最大）</label>
-            <div class="row-2">
-              <input type="number" id="mpCurrent" value="20">
-              <input type="number" id="mpMax" value="20">
-            </div>
-          </div>
+          <label class="btn-small" style="display: flex; justify-content: center; padding: 7px;">
+            画像を選択する
+            <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="previewImage(event)">
+          </label>
         </div>
-        <div class="form-group" id="commandSpellGroup">
-          <label>令呪 / 英雄点・運命値（現在 / 最大）</label>
+
+        <div class="panel">
+          <div class="panel-title">リソース・状態値</div>
           <div class="row-2">
-            <input type="number" id="specialPoint" value="3" min="0" max="10">
-            <input type="number" id="specialPointMax" value="3" min="0" max="10">
-          </div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-title">
-          <span>チャットパレット</span>
-          <button onclick="copyChatPalette()" style="padding: 2px 8px; font-size: 0.75rem;">コピー</button>
-        </div>
-        <textarea id="chatPalette" rows="6" readonly style="font-size: 0.8rem; color: #a5b4fc;"></textarea>
-      </div>
-    </div>
-
-    <!-- 右カラム：基本情報・パラメーター・スキル -->
-    <div>
-      <!-- 基本プロフィール -->
-      <div class="panel">
-        <div class="panel-title">基本プロフィール</div>
-        <div class="row-2">
-          <div class="form-group">
-            <label id="labelCharName">キャラクター名 / 呼び名</label>
-            <input type="text" id="charName" placeholder="例：アルトリア・ペンドラゴン">
+            <div class="form-group">
+              <label>HP（現在 / 最大）</label>
+              <div class="row-2">
+                <input type="number" id="hpCurrent" value="30" onchange="autoSaveCurrent()">
+                <input type="number" id="hpMax" value="30" onchange="autoSaveCurrent()">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>MP / 魔力（現在 / 最大）</label>
+              <div class="row-2">
+                <input type="number" id="mpCurrent" value="20" onchange="autoSaveCurrent()">
+                <input type="number" id="mpMax" value="20" onchange="autoSaveCurrent()">
+              </div>
+            </div>
           </div>
           <div class="form-group">
-            <label>プレイヤー名</label>
-            <input type="text" id="playerName" placeholder="PL名">
-          </div>
-        </div>
-
-        <!-- Type I 専用フィールド -->
-        <div id="fields-type1" class="type-specific">
-          <div class="row-3">
-            <div class="form-group">
-              <label>クラス</label>
-              <select id="svClass">
-                <option value="セイバー">セイバー</option>
-                <option value="アーチャー">アーチャー</option>
-                <option value="ランサー">ランサー</option>
-                <option value="ライダー">ライダー</option>
-                <option value="キャスター">キャスター</option>
-                <option value="アサシン">アサシン</option>
-                <option value="バーサーカー">バーサーカー</option>
-                <option value="エクストラ">エクストラ</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>真名</label>
-              <input type="text" id="svTrueName" placeholder="真名（秘匿可）">
-            </div>
-            <div class="form-group">
-              <label>属性（方針・性格）</label>
-              <input type="text" id="svAlignment" placeholder="例：秩序・善">
+            <label>令呪 / 英雄点・運命値（現在 / 最大）</label>
+            <div class="row-2">
+              <input type="number" id="specialPoint" value="3" min="0" max="20" onchange="autoSaveCurrent()">
+              <input type="number" id="specialPointMax" value="3" min="0" max="20" onchange="autoSaveCurrent()">
             </div>
           </div>
         </div>
 
-        <!-- Type II 専用フィールド -->
-        <div id="fields-type2" class="type-specific hidden">
-          <div class="row-3">
-            <div class="form-group">
-              <label>所属 / 起源</label>
-              <input type="text" id="msOrigin" placeholder="例：時計塔 / 虚数">
-            </div>
-            <div class="form-group">
-              <label>魔術特性 / 礼装系統</label>
-              <input type="text" id="msAttribute" placeholder="例：五大元素・宝石魔術">
-            </div>
-            <div class="form-group">
-              <label>階位 / 称号</label>
-              <input type="text" id="msRank" placeholder="例：開位（コーズ）">
-            </div>
+        <div class="panel">
+          <div class="panel-title">
+            <span>チャットパレット</span>
+            <button class="btn-small" onclick="copyChatPalette()">コピー</button>
           </div>
-        </div>
-
-        <!-- Type III 専用フィールド -->
-        <div id="fields-type3" class="type-specific hidden">
-          <div class="row-3">
-            <div class="form-group">
-              <label>種別 / アーキタイプ</label>
-              <input type="text" id="t3Archetype" placeholder="例：擬似サーヴァント / 死徒">
-            </div>
-            <div class="form-group">
-              <label>固有異能 / 核</label>
-              <input type="text" id="t3Core" placeholder="例：固有結界・魔眼">
-            </div>
-            <div class="form-group">
-              <label>代償 / 制約</label>
-              <input type="text" id="t3Restriction" placeholder="例：霊核消耗">
-            </div>
-          </div>
+          <textarea id="chatPalette" rows="7" readonly style="font-size: 0.78rem; color: #a5b4fc;"></textarea>
         </div>
       </div>
 
-      <!-- パラメーター -->
-      <div class="panel">
-        <div class="panel-title">パラメーター（能力値）</div>
-        <div class="param-grid">
-          <div class="param-card">
-            <label>筋力</label>
-            <select class="param-select" data-param="筋力" onchange="updateChatPalette()">
-              <option>EX</option><option>A++</option><option>A+</option><option>A</option>
-              <option>B+</option><option selected>B</option><option>C+</option><option>C</option>
-              <option>D</option><option>E</option><option>-</option>
-            </select>
+      <!-- 右カラム -->
+      <div>
+        <div class="panel">
+          <div class="panel-title">基本プロフィール</div>
+          <div class="row-2">
+            <div class="form-group">
+              <label>キャラクター名</label>
+              <input type="text" id="charName" placeholder="例：赤金 凛" oninput="autoSaveCurrent()">
+            </div>
+            <div class="form-group">
+              <label>プレイヤー名</label>
+              <input type="text" id="playerName" placeholder="PL名" oninput="autoSaveCurrent()">
+            </div>
           </div>
-          <div class="param-card">
-            <label>耐久</label>
-            <select class="param-select" data-param="耐久" onchange="updateChatPalette()">
-              <option>EX</option><option>A++</option><option>A+</option><option>A</option>
-              <option>B+</option><option selected>B</option><option>C+</option><option>C</option>
-              <option>D</option><option>E</option><option>-</option>
-            </select>
+
+          <!-- Type I 専用 -->
+          <div id="fields-type1" class="type-specific">
+            <div class="row-3">
+              <div class="form-group">
+                <label>クラス</label>
+                <select id="svClass" onchange="autoSaveCurrent()">
+                  <option value="セイバー">セイバー</option>
+                  <option value="アーチャー">アーチャー</option>
+                  <option value="ランサー">ランサー</option>
+                  <option value="ライダー">ライダー</option>
+                  <option value="キャスター">キャスター</option>
+                  <option value="アサシン">アサシン</option>
+                  <option value="バーサーカー">バーサーカー</option>
+                  <option value="エクストラ">エクストラ</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>真名</label>
+                <input type="text" id="svTrueName" placeholder="真名（秘匿可）" oninput="autoSaveCurrent()">
+              </div>
+              <div class="form-group">
+                <label>属性</label>
+                <input type="text" id="svAlignment" placeholder="例：秩序・善" oninput="autoSaveCurrent()">
+              </div>
+            </div>
           </div>
-          <div class="param-card">
-            <label>敏捷</label>
-            <select class="param-select" data-param="敏捷" onchange="updateChatPalette()">
-              <option>EX</option><option>A++</option><option>A+</option><option>A</option>
-              <option>B+</option><option selected>B</option><option>C+</option><option>C</option>
-              <option>D</option><option>E</option><option>-</option>
-            </select>
+
+          <!-- Type II 専用 -->
+          <div id="fields-type2" class="type-specific hidden">
+            <div class="row-3">
+              <div class="form-group">
+                <label>所属 / 起源</label>
+                <input type="text" id="msOrigin" placeholder="例：時計塔 / 虚数" oninput="autoSaveCurrent()">
+              </div>
+              <div class="form-group">
+                <label>魔術特性 / 礼装系統</label>
+                <input type="text" id="msAttribute" placeholder="例：五大元素・宝石魔術" oninput="autoSaveCurrent()">
+              </div>
+              <div class="form-group">
+                <label>階位 / 称号</label>
+                <input type="text" id="msRank" placeholder="例：開位（コーズ）" oninput="autoSaveCurrent()">
+              </div>
+            </div>
           </div>
-          <div class="param-card">
-            <label>魔力</label>
-            <select class="param-select" data-param="魔力" onchange="updateChatPalette()">
-              <option>EX</option><option>A++</option><option>A+</option><option>A</option>
-              <option>B+</option><option selected>B</option><option>C+</option><option>C</option>
-              <option>D</option><option>E</option><option>-</option>
-            </select>
-          </div>
-          <div class="param-card">
-            <label>幸運</label>
-            <select class="param-select" data-param="幸運" onchange="updateChatPalette()">
-              <option>EX</option><option>A++</option><option>A+</option><option>A</option>
-              <option>B+</option><option selected>B</option><option>C+</option><option>C</option>
-              <option>D</option><option>E</option><option>-</option>
-            </select>
-          </div>
-          <div class="param-card" id="npParamCard">
-            <label id="npParamLabel">宝具 / 神秘</label>
-            <select class="param-select" data-param="宝具" onchange="updateChatPalette()">
-              <option>EX</option><option>A++</option><option>A+</option><option>A</option>
-              <option>B+</option><option selected>B</option><option>C+</option><option>C</option>
-              <option>D</option><option>E</option><option>-</option>
-            </select>
+
+          <!-- Type III 専用 -->
+          <div id="fields-type3" class="type-specific hidden">
+            <div class="row-3">
+              <div class="form-group">
+                <label>種別 / アーキタイプ</label>
+                <input type="text" id="t3Archetype" placeholder="例：擬似サーヴァント / 死徒" oninput="autoSaveCurrent()">
+              </div>
+              <div class="form-group">
+                <label>固有異能 / 核</label>
+                <input type="text" id="t3Core" placeholder="例：固有結界・魔眼" oninput="autoSaveCurrent()">
+              </div>
+              <div class="form-group">
+                <label>代償 / 制約</label>
+                <input type="text" id="t3Restriction" placeholder="例：霊核消耗" oninput="autoSaveCurrent()">
+              </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- 保有スキル / 魔術・特技リスト -->
-      <div class="panel">
-        <div class="panel-title">
-          <span id="skillSectionTitle">クラス別スキル / 保有スキル</span>
-          <button onclick="addSkill()">＋ 追加</button>
+        <!-- パラメーター（数値入力 → 自動ランク表示） -->
+        <div class="panel">
+          <div class="panel-title">
+            <span>パラメーター（数値入力 → ランク自動換算）</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">基準: 0以下=- / 1〜5=E / 6〜10=D / 11〜15=C / 16〜20=B / 21〜25=A / 26+=EX</span>
+          </div>
+          <div class="param-grid">
+            <div class="param-card">
+              <div class="param-label">筋力</div>
+              <input type="number" class="param-num" data-param="筋力" value="15" oninput="onParamChange()">
+              <span class="rank-badge" id="rank-筋力">C</span>
+            </div>
+            <div class="param-card">
+              <div class="param-label">耐久</div>
+              <input type="number" class="param-num" data-param="耐久" value="15" oninput="onParamChange()">
+              <span class="rank-badge" id="rank-耐久">C</span>
+            </div>
+            <div class="param-card">
+              <div class="param-label">敏捷</div>
+              <input type="number" class="param-num" data-param="敏捷" value="15" oninput="onParamChange()">
+              <span class="rank-badge" id="rank-敏捷">C</span>
+            </div>
+            <div class="param-card">
+              <div class="param-label">魔力</div>
+              <input type="number" class="param-num" data-param="魔力" value="15" oninput="onParamChange()">
+              <span class="rank-badge" id="rank-魔力">C</span>
+            </div>
+            <div class="param-card">
+              <div class="param-label">幸運</div>
+              <input type="number" class="param-num" data-param="幸運" value="15" oninput="onParamChange()">
+              <span class="rank-badge" id="rank-幸運">C</span>
+            </div>
+            <div class="param-card">
+              <div class="param-label" id="npParamLabel">宝具</div>
+              <input type="number" class="param-num" data-param="宝具" value="20" oninput="onParamChange()">
+              <span class="rank-badge" id="rank-宝具">B</span>
+            </div>
+          </div>
         </div>
-        <div id="skillList"></div>
-      </div>
 
-      <!-- 宝具 / 礼装・切り札リスト -->
-      <div class="panel">
-        <div class="panel-title">
-          <span id="npSectionTitle">宝具（ノーブル・ファンタズム）</span>
-          <button onclick="addNoblePhantasm()">＋ 追加</button>
+        <!-- スキル -->
+        <div class="panel">
+          <div class="panel-title">
+            <span id="skillSectionTitle">クラス別スキル / 保有スキル</span>
+            <button class="btn-small" onclick="addSkill()">＋ 追加</button>
+          </div>
+          <div id="skillList"></div>
         </div>
-        <div id="npList"></div>
-      </div>
 
-      <!-- 設定・背景メモ -->
-      <div class="panel">
-        <div class="panel-title">キャラクター設定・背景・メモ</div>
-        <textarea id="charMemo" rows="5" placeholder="外見、性格、聖杯への願い、因縁などを自由に入力"></textarea>
+        <!-- 宝具・礼装・切り札 -->
+        <div class="panel">
+          <div class="panel-title">
+            <span id="npSectionTitle">宝具（ノーブル・ファンタズム）</span>
+            <button class="btn-small" onclick="addNoblePhantasm()">＋ 追加</button>
+          </div>
+          <div id="npList"></div>
+        </div>
+
+        <!-- 設定メモ -->
+        <div class="panel">
+          <div class="panel-title">キャラクター設定・背景・メモ</div>
+          <textarea id="charMemo" rows="4" placeholder="外見、性格、聖杯への願い、因縁などを自由に入力" oninput="autoSaveCurrent()"></textarea>
+        </div>
       </div>
     </div>
   </div>
-</div>
 
-<div id="toast">通知メッセージ</div>
+  <div id="toast">通知</div>
 
-<script>
-  let currentType = 'type1';
-  let portraitBase64 = '';
+  <script>
+    const STORAGE_KEY = 'fate_another_characters_v1';
 
-  // 初期化
-  window.onload = () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const sharedData = urlParams.get('d');
+    let characters = [];
+    let editingId = null;
+    let currentType = 'type1';
+    let currentFilter = 'all';
+    let currentSort = 'order';
+    let portraitBase64 = '';
 
-    if (sharedData) {
-      try {
-        const decompressed = LZString.decompressFromEncodedURIComponent(sharedData);
-        if (decompressed) {
-          applyDataToForm(JSON.parse(decompressed));
-          showToast('共有URLからキャラクターデータを読み込みました');
-          return;
-        }
-      } catch (e) {
-        console.error('URLデータの復元に失敗:', e);
+    // 数値からランクへの変換ルール（必要に応じて調整可能）
+    function numberToRank(val) {
+      const n = Number(val);
+      if (Number.isNaN(n) || n <= 0) return '-';
+      if (n <= 5) return 'E';
+      if (n <= 10) return 'D';
+      if (n <= 15) return 'C';
+      if (n <= 20) return 'B';
+      if (n <= 25) return 'A';
+      if (n <= 28) return 'A+';
+      if (n <= 30) return 'A++';
+      return 'EX';
+    }
+
+    // 初期化
+    window.onload = () => {
+      loadCharactersFromStorage();
+
+      // サンプルデータがまだない場合は初期キャラを1体作成
+      if (characters.length === 0) {
+        characters.push(createDefaultCharacter('サンプル英霊', 'type1'));
+        saveCharactersToStorage();
       }
-    }
 
-    const localData = localStorage.getItem('fate_another_cs');
-    if (localData) {
-      applyDataToForm(JSON.parse(localData));
-    } else {
-      addSkill('対魔力', 'A', 'A以下の魔術を無効化する。');
-      addNoblePhantasm('約束された勝利の剣', 'A++', '対城宝具', '最大捕捉：1000人 / 消費MP：10');
-    }
-    updateChatPalette();
-  };
-
-  // Type I 〜 Type III 切り替え
-  function switchType(type) {
-    currentType = type;
-    document.querySelectorAll('.type-tab').forEach(tab => {
-      tab.classList.toggle('active', tab.dataset.type === type);
-    });
-
-    document.querySelectorAll('.type-specific').forEach(el => el.classList.add('hidden'));
-    document.getElementById(`fields-${type}`).classList.remove('hidden');
-
-    const skillTitle = document.getElementById('skillSectionTitle');
-    const npTitle = document.getElementById('npSectionTitle');
-    const npLabel = document.getElementById('npParamLabel');
-
-    if (type === 'type1') {
-      skillTitle.textContent = 'クラス別スキル / 保有スキル';
-      npTitle.textContent = '宝具（ノーブル・ファンタズム）';
-      npLabel.textContent = '宝具';
-    } else if (type === 'type2') {
-      skillTitle.textContent = '魔術・刻印 / 戦闘技能';
-      npTitle.textContent = '魔術礼装 / 切り札';
-      npLabel.textContent = '神秘';
-    } else {
-      skillTitle.textContent = '固有スキル / 異能・特性';
-      npTitle.textContent = '固有結界 / 特殊武装・奥義';
-      npLabel.textContent = '異能';
-    }
-    updateChatPalette();
-  }
-
-  // スキル行の追加
-  function addSkill(name = '', rank = 'B', desc = '') {
-    const container = document.getElementById('skillList');
-    const div = document.createElement('div');
-    div.className = 'list-item skill-item';
-    div.innerHTML = `
-      <div class="row-2" style="margin-bottom: 8px; grid-template-columns: 2fr 1fr auto;">
-        <input type="text" class="skill-name" placeholder="スキル・魔術名" value="${escapeHtml(name)}" oninput="updateChatPalette()">
-        <input type="text" class="skill-rank" placeholder="ランク (例: A)" value="${escapeHtml(rank)}">
-        <button class="btn-remove" onclick="this.closest('.list-item').remove(); updateChatPalette();">削除</button>
-      </div>
-      <textarea class="skill-desc" rows="2" placeholder="効果・判定補正・消費コストなど">${escapeHtml(desc)}</textarea>
-    `;
-    container.appendChild(div);
-    updateChatPalette();
-  }
-
-  // 宝具・礼装行の追加
-  function addNoblePhantasm(name = '', rank = 'A', category = '', desc = '') {
-    const container = document.getElementById('npList');
-    const div = document.createElement('div');
-    div.className = 'list-item np-item';
-    div.innerHTML = `
-      <div class="row-3" style="margin-bottom: 8px; grid-template-columns: 2fr 1fr 1.2fr auto;">
-        <input type="text" class="np-name" placeholder="宝具・礼装名" value="${escapeHtml(name)}" oninput="updateChatPalette()">
-        <input type="text" class="np-rank" placeholder="ランク" value="${escapeHtml(rank)}">
-        <input type="text" class="np-cat" placeholder="種別 (例: 対人宝具)" value="${escapeHtml(category)}">
-        <button class="btn-remove" onclick="this.closest('.list-item').remove(); updateChatPalette();">削除</button>
-      </div>
-      <textarea class="np-desc" rows="2" placeholder="真名解放効果・射程・消費コストなど">${escapeHtml(desc)}</textarea>
-    `;
-    container.appendChild(div);
-    updateChatPalette();
-  }
-
-  // 立ち絵プレビュー
-  function previewImage(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      portraitBase64 = e.target.result;
-      renderPortrait(portraitBase64);
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function renderPortrait(src) {
-    const box = document.getElementById('portraitPreview');
-    if (src) {
-      box.innerHTML = `<img src="${src}" alt="立ち絵">`;
-    } else {
-      box.innerHTML = `<span style="color: var(--text-muted); font-size: 0.85rem;">画像未選択</span>`;
-    }
-  }
-
-  // フォームデータの収集
-  function collectFormData(includeImage = true) {
-    const params = {};
-    document.querySelectorAll('.param-select').forEach(sel => {
-      params[sel.dataset.param] = sel.value;
-    });
-
-    const skills = Array.from(document.querySelectorAll('.skill-item')).map(item => ({
-      name: item.querySelector('.skill-name').value,
-      rank: item.querySelector('.skill-rank').value,
-      desc: item.querySelector('.skill-desc').value
-    }));
-
-    const nps = Array.from(document.querySelectorAll('.np-item')).map(item => ({
-      name: item.querySelector('.np-name').value,
-      rank: item.querySelector('.np-rank').value,
-      cat: item.querySelector('.np-cat').value,
-      desc: item.querySelector('.np-desc').value
-    }));
-
-    return {
-      type: currentType,
-      charName: document.getElementById('charName').value,
-      playerName: document.getElementById('playerName').value,
-      hpCurrent: Number(document.getElementById('hpCurrent').value) || 0,
-      hpMax: Number(document.getElementById('hpMax').value) || 0,
-      mpCurrent: Number(document.getElementById('mpCurrent').value) || 0,
-      mpMax: Number(document.getElementById('mpMax').value) || 0,
-      specialPoint: Number(document.getElementById('specialPoint').value) || 0,
-      specialPointMax: Number(document.getElementById('specialPointMax').value) || 3,
-      svClass: document.getElementById('svClass').value,
-      svTrueName: document.getElementById('svTrueName').value,
-      svAlignment: document.getElementById('svAlignment').value,
-      msOrigin: document.getElementById('msOrigin').value,
-      msAttribute: document.getElementById('msAttribute').value,
-      msRank: document.getElementById('msRank').value,
-      t3Archetype: document.getElementById('t3Archetype').value,
-      t3Core: document.getElementById('t3Core').value,
-      t3Restriction: document.getElementById('t3Restriction').value,
-      params,
-      skills,
-      nps,
-      charMemo: document.getElementById('charMemo').value,
-      portrait: includeImage ? portraitBase64 : ''
-    };
-  }
-
-  // データの反映
-  function applyDataToForm(data) {
-    if (!data) return;
-    switchType(data.type || 'type1');
-    document.getElementById('charName').value = data.charName || '';
-    document.getElementById('playerName').value = data.playerName || '';
-    document.getElementById('hpCurrent').value = data.hpCurrent ?? 30;
-    document.getElementById('hpMax').value = data.hpMax ?? 30;
-    document.getElementById('mpCurrent').value = data.mpCurrent ?? 20;
-    document.getElementById('mpMax').value = data.mpMax ?? 20;
-    document.getElementById('specialPoint').value = data.specialPoint ?? 3;
-    document.getElementById('specialPointMax').value = data.specialPointMax ?? 3;
-
-    document.getElementById('svClass').value = data.svClass || 'セイバー';
-    document.getElementById('svTrueName').value = data.svTrueName || '';
-    document.getElementById('svAlignment').value = data.svAlignment || '';
-    document.getElementById('msOrigin').value = data.msOrigin || '';
-    document.getElementById('msAttribute').value = data.msAttribute || '';
-    document.getElementById('msRank').value = data.msRank || '';
-    document.getElementById('t3Archetype').value = data.t3Archetype || '';
-    document.getElementById('t3Core').value = data.t3Core || '';
-    document.getElementById('t3Restriction').value = data.t3Restriction || '';
-
-    if (data.params) {
-      document.querySelectorAll('.param-select').forEach(sel => {
-        if (data.params[sel.dataset.param]) {
-          sel.value = data.params[sel.dataset.param];
-        }
-      });
-    }
-
-    document.getElementById('skillList').innerHTML = '';
-    (data.skills || []).forEach(s => addSkill(s.name, s.rank, s.desc));
-
-    document.getElementById('npList').innerHTML = '';
-    (data.nps || []).forEach(n => addNoblePhantasm(n.name, n.rank, n.cat, n.desc));
-
-    document.getElementById('charMemo').value = data.charMemo || '';
-    portraitBase64 = data.portrait || '';
-    renderPortrait(portraitBase64);
-    updateChatPalette();
-  }
-
-  // ココフォリア駒データ（JSON）をクリップボードにコピー
-  function copyCcfoliaData() {
-    updateChatPalette();
-    const data = collectFormData(false);
-
-    const typeLabelMap = {
-      type1: `Type I（${data.svClass}）`,
-      type2: 'Type II（マスター/魔術師型）',
-      type3: 'Type III（特殊/混成・異能型）'
-    };
-
-    const npParamLabel = document.getElementById('npParamLabel').textContent;
-
-    // メモ欄の組み立て
-    const memoLines = [
-      `【${typeLabelMap[data.type] || data.type}】PL: ${data.playerName || '未設定'}`
-    ];
-
-    if (data.type === 'type1') {
-      if (data.svTrueName) memoLines.push(`真名: ${data.svTrueName}`);
-      if (data.svAlignment) memoLines.push(`属性: ${data.svAlignment}`);
-    } else if (data.type === 'type2') {
-      if (data.msOrigin) memoLines.push(`所属/起源: ${data.msOrigin}`);
-      if (data.msAttribute) memoLines.push(`魔術特性: ${data.msAttribute}`);
-      if (data.msRank) memoLines.push(`階位/称号: ${data.msRank}`);
-    } else if (data.type === 'type3') {
-      if (data.t3Archetype) memoLines.push(`種別: ${data.t3Archetype}`);
-      if (data.t3Core) memoLines.push(`固有異能/核: ${data.t3Core}`);
-      if (data.t3Restriction) memoLines.push(`代償/制約: ${data.t3Restriction}`);
-    }
-
-    if (data.skills.length > 0) {
-      memoLines.push('', '■ スキル・技能');
-      data.skills.forEach(s => {
-        if (s.name) memoLines.push(`・${s.name} [${s.rank || '-'}]: ${s.desc}`);
-      });
-    }
-
-    if (data.nps.length > 0) {
-      memoLines.push('', '■ 宝具・礼装・切り札');
-      data.nps.forEach(n => {
-        if (n.name) memoLines.push(`・${n.name} [${n.rank || '-'}]${n.cat ? ` (${n.cat})` : ''}: ${n.desc}`);
-      });
-    }
-
-    if (data.charMemo) {
-      memoLines.push('', '■ 設定・メモ', data.charMemo);
-    }
-
-    // パラメーター配列（ココフォリアのparams形式）
-    const ccfoliaParams = Object.entries(data.params).map(([key, val]) => ({
-      label: key === '宝具' ? npParamLabel : key,
-      value: String(val)
-    }));
-
-    const ccfoliaPayload = {
-      kind: 'character',
-      data: {
-        name: data.charName || (data.type === 'type1' ? data.svClass : '名称未設定'),
-        memo: memoLines.join('\n'),
-        initiative: 0,
-        externalUrl: window.location.href,
-        status: [
-          {
-            label: 'HP',
-            value: data.hpCurrent,
-            max: data.hpMax
-          },
-          {
-            label: 'MP',
-            value: data.mpCurrent,
-            max: data.mpMax
-          },
-          {
-            label: '令呪/運命',
-            value: data.specialPoint,
-            max: data.specialPointMax
+      // 共有URL (?d=...) があれば読み込んで編集画面を開く
+      const urlParams = new URLSearchParams(window.location.search);
+      const sharedData = urlParams.get('d');
+      if (sharedData) {
+        try {
+          const decompressed = LZString.decompressFromEncodedURIComponent(sharedData);
+          if (decompressed) {
+            const parsed = JSON.parse(decompressed);
+            const importedChar = {
+              ...createDefaultCharacter(parsed.charName || '共有キャラクター', parsed.type || 'type1'),
+              ...parsed,
+              id: 'char_' + Date.now()
+            };
+            characters.unshift(importedChar);
+            saveCharactersToStorage();
+            openEditor(importedChar.id);
+            showToast('共有URLからキャラクターを読み込みました');
+            return;
           }
-        ],
-        params: ccfoliaParams,
-        active: true,
-        secret: false,
-        invisible: false,
-        hideStatus: false,
-        commands: document.getElementById('chatPalette').value
+        } catch (e) {
+          console.error(e);
+        }
       }
+
+      renderGallery();
     };
 
-    const jsonText = JSON.stringify(ccfoliaPayload, null, 2);
-
-    navigator.clipboard.writeText(jsonText).then(() => {
-      showToast('ココフォリア駒データをコピーしました！ルーム上で貼り付け（Ctrl+V / Cmd+V）してください');
-    }).catch(() => {
-      showToast('クリップボードへのコピーに失敗しました');
-    });
-  }
-
-  // 保存・共有機能
-  function saveToLocal() {
-    const data = collectFormData(true);
-    try {
-      localStorage.setItem('fate_another_cs', JSON.stringify(data));
-      showToast('ブラウザに保存しました');
-    } catch (e) {
-      showToast('画像サイズが大きすぎるため保存できませんでした');
+    function createDefaultCharacter(name = '', type = 'type1') {
+      return {
+        id: 'char_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        createdAt: Date.now(),
+        type,
+        charName: name,
+        playerName: '',
+        hpCurrent: 30,
+        hpMax: 30,
+        mpCurrent: 20,
+        mpMax: 20,
+        specialPoint: 3,
+        specialPointMax: 3,
+        svClass: 'セイバー',
+        svTrueName: '',
+        svAlignment: '',
+        msOrigin: '',
+        msAttribute: '',
+        msRank: '',
+        t3Archetype: '',
+        t3Core: '',
+        t3Restriction: '',
+        paramValues: {
+          筋力: 15,
+          耐久: 15,
+          敏捷: 15,
+          魔力: 15,
+          幸運: 15,
+          宝具: 20
+        },
+        skills: [{ name: '対魔力', rankText: 'A', desc: '魔術防御判定に補正。' }],
+        nps: [{ name: '約束された勝利の剣', rank: 'A++', cat: '対城宝具', desc: '最大捕捉：1000人 / 消費MP：10' }],
+        charMemo: '',
+        portrait: ''
+      };
     }
-  }
 
-  function exportJSON() {
-    const data = collectFormData(true);
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const fileName = (data.charName || 'fate_another_character') + '.json';
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('JSONファイルをダウンロードしました');
-  }
-
-  function importJSON(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
+    function loadCharactersFromStorage() {
       try {
-        const data = JSON.parse(e.target.result);
-        applyDataToForm(data);
-        showToast('JSONファイルを読み込みました');
-      } catch (err) {
-        showToast('JSONの形式が正しくありません');
+        const raw = localStorage.getItem(STORAGE_KEY);
+        characters = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        characters = [];
       }
-    };
-    reader.readAsText(file);
-  }
+    }
 
-  function generateShareURL() {
-    const data = collectFormData(false);
-    const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(data));
-    const baseUrl = window.location.origin + window.location.pathname;
-    const shareUrl = `${baseUrl}?d=${compressed}`;
+    function saveCharactersToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(characters));
+      } catch (e) {
+        showToast('ブラウザの保存容量上限に達しました（画像サイズを小さくしてください）');
+      }
+    }
 
-    navigator.clipboard.writeText(shareUrl).then(() => {
-      showToast('共有URLをクリップボードにコピーしました！（※立ち絵画像は含まれません）');
-    });
-  }
+    // 一覧画面へ戻る
+    function goToGallery() {
+      if (editingId) {
+        autoSaveCurrent();
+        editingId = null;
+      }
+      document.getElementById('editorView').classList.add('hidden');
+      document.getElementById('editorToolbar').classList.add('hidden');
+      document.getElementById('galleryView').classList.remove('hidden');
+      document.getElementById('galleryToolbar').classList.remove('hidden');
+      renderGallery();
+    }
 
-  function resetForm() {
-    if (!confirm('入力内容をリセットして新規作成しますか？')) return;
-    localStorage.removeItem('fate_another_cs');
-    window.history.replaceState({}, document.title, window.location.pathname);
-    location.reload();
-  }
+    // 新規作成して編集画面へ
+    function createNewCharacter() {
+      const defaultType = currentFilter === 'all' ? 'type1' : currentFilter;
+      const newChar = createDefaultCharacter('', defaultType);
+      characters.unshift(newChar);
+      saveCharactersToStorage();
+      openEditor(newChar.id);
+    }
 
-  // チャットパレット自動生成
-  function updateChatPalette() {
-    const lines = [];
-    document.querySelectorAll('.param-select').forEach(sel => {
-      const pName = sel.dataset.param === '宝具' ? document.getElementById('npParamLabel').textContent : sel.dataset.param;
-      lines.push(`2d6 【${pName}判定：ランク${sel.value}】`);
-    });
-    document.querySelectorAll('.skill-item').forEach(item => {
-      const sName = item.querySelector('.skill-name').value;
-      if (sName) lines.push(`2d6 【スキル：${sName}】`);
-    });
-    document.querySelectorAll('.np-item').forEach(item => {
-      const nName = item.querySelector('.np-name').value;
-      if (nName) lines.push(`【宝具/切り札解放：${nName}】`);
-    });
-    document.getElementById('chatPalette').value = lines.join('\n');
-  }
+    // 編集画面を開く
+    function openEditor(id) {
+      const target = characters.find(c => c.id === id);
+      if (!target) return;
+      editingId = target.id;
 
-  function copyChatPalette() {
-    const cp = document.getElementById('chatPalette');
-    cp.select();
-    navigator.clipboard.writeText(cp.value);
-    showToast('チャットパレットをコピーしました');
-  }
+      document.getElementById('galleryView').classList.add('hidden');
+      document.getElementById('galleryToolbar').classList.add('hidden');
+      document.getElementById('editorView').classList.remove('hidden');
+      document.getElementById('editorToolbar').classList.remove('hidden');
 
-  function showToast(msg) {
-    const toast = document.getElementById('toast');
-    toast.textContent = msg;
-    toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 3000);
-  }
+      applyDataToForm(target);
+    }
 
-  function escapeHtml(str) {
-    if (!str) return '';
-    return str.replace(/[&<>"']/g, m => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
-  }
-</script>
+    // 一覧描画
+    function renderGallery() {
+      const grid = document.getElementById('cardGrid');
+      grid.innerHTML = '';
 
+      let list = characters.filter(c => currentFilter === 'all' || c.type === currentFilter);
+
+      if (currentSort === 'name') {
+        list = [...list].sort((a, b) => (a.charName || '名称未設定').localeCompare(b.charName || '名称未設定', 'ja'));
+      }
+
+      const typeBadgeMap = {
+        type1: 'Type I',
+        type2: 'Type II',
+        type3: 'Type III'
+      };
+
+      list.forEach(char => {
+        const card = document.createElement('div');
+        card.className = 'char-card';
+        card.onclick = () => openEditor(char.id);
+
+        const displayName = char.charName || (char.type === 'type1' ? char.svClass : '名称未設定');
+
+        card.innerHTML = `
+          <button class="card-delete-btn" title="削除" onclick="deleteCharacterById(event, '${char.id}')">×</button>
+          ${
+            char.portrait
+              ? `<img class="card-portrait" src="${char.portrait}" alt="${escapeHtml(displayName)}">`
+              : `<div class="no-img-placeholder">NO IMAGE</div>`
+          }
+          <div class="card-type-badge">${typeBadgeMap[char.type] || 'Type I'}</div>
+          <div class="card-footer">
+            <div class="card-name">${escapeHtml(displayName)}</div>
+            <div class="card-stripe"></div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      // 画像右下にあるような「＋」追加カード
+      const addCard = document.createElement('div');
+      addCard.className = 'add-card';
+      addCard.title = '新しいキャラクターを作成';
+      addCard.textContent = '＋';
+      addCard.onclick = createNewCharacter;
+      grid.appendChild(addCard);
+    }
+
+    function setFilterType(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === filter);
+      });
+      renderGallery();
+    }
+
+    function setSortMode(mode) {
+      currentSort = mode;
+      document.getElementById('sortOrderBtn').classList.toggle('active', mode === 'order');
+      document.getElementById('sortNameBtn').classList.toggle('active', mode === 'name');
+      renderGallery();
+    }
+
+    function deleteCharacterById(event, id) {
+      event.stopPropagation();
+      if (!confirm('このキャラクターシートを削除しますか？')) return;
+      characters = characters.filter(c => c.id !== id);
+      saveCharactersToStorage();
+      renderGallery();
+      showToast('キャラクターを削除しました');
+    }
+
+    function deleteCurrentCharacter() {
+      if (!editingId) return;
+      if (!confirm('このキャラクターシートを削除しますか？')) return;
+      characters = characters.filter(c => c.id !== editingId);
+      saveCharactersToStorage();
+      editingId = null;
+      goToGallery();
+      showToast('キャラクターを削除しました');
+    }
+
+    // タイプ切り替え
+    function switchType(type) {
+      currentType = type;
+      document.querySelectorAll('.type-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.type === type);
+      });
+
+      document.querySelectorAll('.type-specific').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`fields-${type}`).classList.remove('hidden');
+
+      const skillTitle = document.getElementById('skillSectionTitle');
+      const npTitle = document.getElementById('npSectionTitle');
+      const npLabel = document.getElementById('npParamLabel');
+
+      if (type === 'type1') {
+        skillTitle.textContent = 'クラス別スキル / 保有スキル';
+        npTitle.textContent = '宝具（ノーブル・ファンタズム）';
+        npLabel.textContent = '宝具';
+      } else if (type === 'type2') {
+        skillTitle.textContent = '魔術・刻印 / 戦闘技能';
+        npTitle.textContent = '魔術礼装 / 切り札';
+        npLabel.textContent = '神秘';
+      } else {
+        skillTitle.textContent = '固有スキル / 異能・特性';
+        npTitle.textContent = '固有結界 / 特殊武装・奥義';
+        npLabel.textContent = '異能';
+      }
+
+      updateRanksAndPalette();
+      autoSaveCurrent();
+    }
+
+    // 数値変更時のランク更新・チャットパレット更新・保存
+    function onParamChange() {
+      updateRanksAndPalette();
+      autoSaveCurrent();
+    }
+
+    function updateRanksAndPalette() {
+      const rankSummary = {};
+      document.querySelectorAll('.param-num').forEach(input => {
+        const key = input.dataset.param;
+        const val = Number(input.value) || 0;
+        const rank = numberToRank(val);
+        rankSummary[key] = { val, rank };
+        const badge = document.getElementById(`rank-${key}`);
+        if (badge) badge.textContent = rank;
+      });
+
+      const npLabel = document.getElementById('npParamLabel').textContent;
+      const lines = [];
+
+      Object.entries(rankSummary).forEach(([key, info]) => {
+        const label = key === '宝具' ? npLabel : key;
+        lines.push(`2d6 【${label}判定：${info.val}（ランク${info.rank}）】`);
+      });
+
+      document.querySelectorAll('.skill-item').forEach(item => {
+        const sName = item.querySelector('.skill-name').value;
+        if (sName) lines.push(`2d6 【スキル：${sName}】`);
+      });
+
+      document.querySelectorAll('.np-item').forEach(item => {
+        const nName = item.querySelector('.np-name').value;
+        if (nName) lines.push(`【宝具/切り札解放：${nName}】`);
+      });
+
+      document.getElementById('chatPalette').value = lines.join('\n');
+    }
+
+    function addSkill(name = '', rankText = 'A', desc = '') {
+      const container = document.getElementById('skillList');
+      const div = document.createElement('div');
+      div.className = 'list-item skill-item';
+      div.innerHTML = `
+        <div class="row-2" style="margin-bottom: 8px; grid-template-columns: 2fr 1fr auto;">
+          <input type="text" class="skill-name" placeholder="スキル・魔術名" value="${escapeHtml(name)}" oninput="updateRanksAndPalette(); autoSaveCurrent();">
+          <input type="text" class="skill-rank" placeholder="ランク/補足" value="${escapeHtml(rankText)}" oninput="autoSaveCurrent();">
+          <button class="btn-remove" onclick="this.closest('.list-item').remove(); updateRanksAndPalette(); autoSaveCurrent();">削除</button>
+        </div>
+        <textarea class="skill-desc" rows="2" placeholder="効果・判定補正・消費コストなど" oninput="autoSaveCurrent()">${escapeHtml(desc)}</textarea>
+      `;
+      container.appendChild(div);
+      updateRanksAndPalette();
+    }
+
+    function addNoblePhantasm(name = '', rank = 'A', category = '', desc = '') {
+      const container = document.getElementById('npList');
+      const div = document.createElement('div');
+      div.className = 'list-item np-item';
+      div.innerHTML = `
+        <div class="row-3" style="margin-bottom: 8px; grid-template-columns: 2fr 1fr 1.2fr auto;">
+          <input type="text" class="np-name" placeholder="宝具・礼装名" value="${escapeHtml(name)}" oninput="updateRanksAndPalette(); autoSaveCurrent();">
+          <input type="text" class="np-rank" placeholder="ランク" value="${escapeHtml(rank)}" oninput="autoSaveCurrent();">
+          <input type="text" class="np-cat" placeholder="種別" value="${escapeHtml(category)}" oninput="autoSaveCurrent();">
+          <button class="btn-remove" onclick="this.closest('.list-item').remove(); updateRanksAndPalette(); autoSaveCurrent();">削除</button>
+        </div>
+        <textarea class="np-desc" rows="2" placeholder="真名解放効果・射程・消費コストなど" oninput="autoSaveCurrent()">${escapeHtml(desc)}</textarea>
+      `;
+      container.appendChild(div);
+      updateRanksAndPalette();
+    }
+
+    function previewImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        portraitBase64 = e.target.result;
+        renderPortrait(portraitBase64);
+        autoSaveCurrent();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderPortrait(src) {
+      const box = document.getElementById('portraitPreview');
+      box.innerHTML = src
+        ? `<img src="${src}" alt="立ち絵">`
+        : `<span style="color: var(--text-muted); font-size: 0.85rem;">画像未選択</span>`;
+    }
+
+    function collectFormData(includeImage = true) {
+      const paramValues = {};
+      document.querySelectorAll('.param-num').forEach(input => {
+        paramValues[input.dataset.param] = Number(input.value) || 0;
+      });
+
+      const skills = Array.from(document.querySelectorAll('.skill-item')).map(item => ({
+        name: item.querySelector('.skill-name').value,
+        rankText: item.querySelector('.skill-rank').value,
+        desc: item.querySelector('.skill-desc').value
+      }));
+
+      const nps = Array.from(document.querySelectorAll('.np-item')).map(item => ({
+        name: item.querySelector('.np-name').value,
+        rank: item.querySelector('.np-rank').value,
+        cat: item.querySelector('.np-cat').value,
+        desc: item.querySelector('.np-desc').value
+      }));
+
+      return {
+        id: editingId || ('char_' + Date.now()),
+        type: currentType,
+        charName: document.getElementById('charName').value,
+        playerName: document.getElementById('playerName').value,
+        hpCurrent: Number(document.getElementById('hpCurrent').value) || 0,
+        hpMax: Number(document.getElementById('hpMax').value) || 0,
+        mpCurrent: Number(document.getElementById('mpCurrent').value) || 0,
+        mpMax: Number(document.getElementById('mpMax').value) || 0,
+        specialPoint: Number(document.getElementById('specialPoint').value) || 0,
+        specialPointMax: Number(document.getElementById('specialPointMax').value) || 3,
+        svClass: document.getElementById('svClass').value,
+        svTrueName: document.getElementById('svTrueName').value,
+        svAlignment: document.getElementById('svAlignment').value,
+        msOrigin: document.getElementById('msOrigin').value,
+        msAttribute: document.getElementById('msAttribute').value,
+        msRank: document.getElementById('msRank').value,
+        t3Archetype: document.getElementById('t3Archetype').value,
+        t3Core: document.getElementById('t3Core').value,
+        t3Restriction: document.getElementById('t3Restriction').value,
+        paramValues,
+        skills,
+        nps,
+        charMemo: document.getElementById('charMemo').value,
+        portrait: includeImage ? portraitBase64 : ''
+      };
+    }
+
+    function applyDataToForm(data) {
+      if (!data) return;
+      currentType = data.type || 'type1';
+      document.querySelectorAll('.type-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.type === currentType);
+      });
+      document.querySelectorAll('.type-specific').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`fields-${currentType}`).classList.remove('hidden');
+
+      const skillTitle = document.getElementById('skillSectionTitle');
+      const npTitle = document.getElementById('npSectionTitle');
+      const npLabel = document.getElementById('npParamLabel');
+
+      if (currentType === 'type1') {
+        skillTitle.textContent = 'クラス別スキル / 保有スキル';
+        npTitle.textContent = '宝具（ノーブル・ファンタズム）';
+        npLabel.textContent = '宝具';
+      } else if (currentType === 'type2') {
+        skillTitle.textContent = '魔術・刻印 / 戦闘技能';
+        npTitle.textContent = '魔術礼装 / 切り札';
+        npLabel.textContent = '神秘';
+      } else {
+        skillTitle.textContent = '固有スキル / 異能・特性';
+        npTitle.textContent = '固有結界 / 特殊武装・奥義';
+        npLabel.textContent = '異能';
+      }
+
+      document.getElementById('charName').value = data.charName || '';
+      document.getElementById('playerName').value = data.playerName || '';
+      document.getElementById('hpCurrent').value = data.hpCurrent ?? 30;
+      document.getElementById('hpMax').value = data.hpMax ?? 30;
+      document.getElementById('mpCurrent').value = data.mpCurrent ?? 20;
+      document.getElementById('mpMax').value = data.mpMax ?? 20;
+      document.getElementById('specialPoint').value = data.specialPoint ?? 3;
+      document.getElementById('specialPointMax').value = data.specialPointMax ?? 3;
+
+      document.getElementById('svClass').value = data.svClass || 'セイバー';
+      document.getElementById('svTrueName').value = data.svTrueName || '';
+      document.getElementById('svAlignment').value = data.svAlignment || '';
+      document.getElementById('msOrigin').value = data.msOrigin || '';
+      document.getElementById('msAttribute').value = data.msAttribute || '';
+      document.getElementById('msRank').value = data.msRank || '';
+      document.getElementById('t3Archetype').value = data.t3Archetype || '';
+      document.getElementById('t3Core').value = data.t3Core || '';
+      document.getElementById('t3Restriction').value = data.t3Restriction || '';
+
+      const pVals = data.paramValues || {};
+      document.querySelectorAll('.param-num').forEach(input => {
+        const key = input.dataset.param;
+        input.value = pVals[key] ?? 15;
+      });
+
+      document.getElementById('skillList').innerHTML = '';
+      (data.skills || []).forEach(s => addSkill(s.name, s.rankText, s.desc));
+
+      document.getElementById('npList').innerHTML = '';
+      (data.nps || []).forEach(n => addNoblePhantasm(n.name, n.rank, n.cat, n.desc));
+
+      document.getElementById('charMemo').value = data.charMemo || '';
+      portraitBase64 = data.portrait || '';
+      renderPortrait(portraitBase64);
+      updateRanksAndPalette();
+    }
+
+    function autoSaveCurrent() {
+      if (!editingId) return;
+      const currentData = collectFormData(true);
+      const idx = characters.findIndex(c => c.id === editingId);
+      if (idx !== -1) {
+        characters[idx] = { ...characters[idx], ...currentData };
+      } else {
+        characters.unshift(currentData);
+      }
+      saveCharactersToStorage();
+    }
+
+    // ココフォリア駒データコピー
+    function copyCcfoliaData() {
+      updateRanksAndPalette();
+      const data = collectFormData(false);
+      const npParamLabel = document.getElementById('npParamLabel').textContent;
+
+      const ccfoliaParams = Object.entries(data.paramValues).map(([key, val]) => {
+        const label = key === '宝具' ? npParamLabel : key;
+        return {
+          label,
+          value: `${val}（${numberToRank(val)}）`
+        };
+      });
+
+      const memoLines = [
+        `【${data.type.toUpperCase()}】PL: ${data.playerName || '未設定'}`
+      ];
+      if (data.type === 'type1' && data.svClass) memoLines.push(`クラス: ${data.svClass}`);
+      if (data.svTrueName) memoLines.push(`真名: ${data.svTrueName}`);
+      if (data.charMemo) memoLines.push('', data.charMemo);
+
+      const payload = {
+        kind: 'character',
+        data: {
+          name: data.charName || (data.type === 'type1' ? data.svClass : '名称未設定'),
+          memo: memoLines.join('\n'),
+          initiative: 0,
+          externalUrl: window.location.href,
+          status: [
+            { label: 'HP', value: data.hpCurrent, max: data.hpMax },
+            { label: 'MP', value: data.mpCurrent, max: data.mpMax },
+            { label: '令呪/運命', value: data.specialPoint, max: data.specialPointMax }
+          ],
+          params: ccfoliaParams,
+          active: true,
+          secret: false,
+          invisible: false,
+          hideStatus: false,
+          commands: document.getElementById('chatPalette').value
+        }
+      };
+
+      navigator.clipboard.writeText(JSON.stringify(payload, null, 2)).then(() => {
+        showToast('ココフォリア駒データをコピーしました！');
+      });
+    }
+
+    function exportCurrentJSON() {
+      const data = collectFormData(true);
+      downloadJsonFile(data, (data.charName || 'character') + '.json');
+    }
+
+    function exportAllJSON() {
+      downloadJsonFile({ characters }, 'fate_another_all_characters.json');
+    }
+
+    function downloadJsonFile(obj, filename) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSONファイルを保存しました');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.characters)) {
+            parsed.characters.forEach(c => {
+              characters.unshift({ ...createDefaultCharacter(), ...c, id: 'char_' + Date.now() + '_' + Math.random() });
+            });
+          } else {
+            characters.unshift({ ...createDefaultCharacter(), ...parsed, id: 'char_' + Date.now() });
+          }
+          saveCharactersToStorage();
+          renderGallery();
+          showToast('JSONからキャラクターを読み込みました');
+        } catch (err) {
+          showToast('JSONファイルの形式が正しくありません');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function generateShareURL() {
+      const data = collectFormData(false);
+      const compressed = LZString.compressToEncodedURIComponent(JSON.stringify(data));
+      const baseUrl = window.location.origin + window.location.pathname;
+      const shareUrl = `${baseUrl}?d=${compressed}`;
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        showToast('共有URLをコピーしました！（※画像は含まれません）');
+      });
+    }
+
+    function copyChatPalette() {
+      const cp = document.getElementById('chatPalette');
+      cp.select();
+      navigator.clipboard.writeText(cp.value);
+      showToast('チャットパレットをコピーしました');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
 </body>
 </html>
