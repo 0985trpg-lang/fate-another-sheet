@@ -997,13 +997,14 @@
 
     // マスタースキル一覧（初期自動所持＋マスタースキル＋ネガティブ）
     const MASTER_SKILLS = [
-      { name: '個性', category: '初期自動所持', isStatusSkill: true, autoOwn: true, ranks: { 'なし': { slot: 0, effect: 'キャラクター作成時に任意のステータスを+1する。' } } },
-      { name: '秩序', category: '初期自動所持', isStatusSkill: true, autoOwn: true, ranks: { 'なし': { slot: 0, effect: '【秩序】属性を持つ場合の初期特性。' } } },
-      { name: '混沌', category: '初期自動所持', isStatusSkill: true, autoOwn: true, ranks: { 'なし': { slot: 0, effect: '【混沌】属性を持つ場合の初期特性。' } } },
-      { name: '才能', category: 'マスタースキル', isStatusSkill: true, allowDuplicate: true, ranks: { 'なし': { slot: 2, capEx: true, effect: '取得ごとに任意能力1つを選択し、能力上限をEX(12)にする（例：才能：筋力）。' } } },
-      { name: '魔術師', category: 'マスタースキル', isStatusSkill: false, ranks: { 'なし': { slot: 2, effect: '魔術判定補助・契約サーヴァントスキルスロット+1。' } } },
+      { name: '個性', /* ... */ },
+      { name: '秩序', /* ... */ },
+      { name: '混沌', /* ... */ },
+      { name: '才能', /* ... */ },
+      { name: '魔術師', /* ... */ }
     ];
-// サーヴァントスキル（ステータススキル＋サーヴァントスキル全9系統）
+
+// サーヴァントスキル
 const SERVANT_SKILLS = [
   // ステータススキル：能力値系
   { name: '限界突破', category: 'ステータススキル（能力値系）', isStatusSkill: true, allowDuplicate: true, ranks: { 'なし': { slot: 1, capEx: true, effect: '取得ごとに任意能力1つを選択し、最大値をEX(12)にする（例：限界突破：筋力）。' } } },
