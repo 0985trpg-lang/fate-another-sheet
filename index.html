@@ -678,12 +678,17 @@
             <!-- マスター専用項目 -->
             <div id="masterFields" class="field-grid" style="margin-top:12px;">
               <div class="field">
-                <label>性格属性</label>
-                <select id="masterAlignment" onchange="autoSave()">
-                  <option value="秩序">秩序</option>
-                  <option value="中立">中立</option>
-                  <option value="混沌">混沌</option>
-                  <option value="悪">悪</option>
+                <label>属性（方針・性格）</label>
+                <select id="masterAlignment" onchange="onMasterAlignmentChange()">
+                  <option value="秩序・善">秩序・善</option>
+                  <option value="秩序・中庸">秩序・中庸</option>
+                  <option value="秩序・悪">秩序・悪</option>
+                  <option value="中立・善">中立・善</option>
+                  <option value="中立・中庸">中立・中庸</option>
+                  <option value="中立・悪">中立・悪</option>
+                  <option value="混沌・善">混沌・善</option>
+                  <option value="混沌・中庸">混沌・中庸</option>
+                  <option value="混沌・悪">混沌・悪</option>
                 </select>
               </div>
               <div class="field">
@@ -1938,7 +1943,23 @@
       }
     },
     "allowDuplicate": true
-  }
+  },
+  // 属性専用マスタースキル（マスターの属性に応じて取得候補を制限）
+  { name: '秩序の凡人', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '秩序', ranks: { 'なし': { slot: 2, effect: '自身が【秩序】属性の場合のみ取得可能。全スキル取得後、能力値がD(3)以下ならD(4)へ、B(7)以上ならC(6)へ調整する。能力値の最低値はD(4)、最大値はC(6)。あらゆる効果で最低値がD未満にならない。ステータスを再計算する。' } } },
+  { name: '秩序の押し付け', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '秩序', ranks: { 'なし': { slot: 2, effect: '自身が【秩序】属性の場合のみ取得可能。制限：シナリオ2回。シーン内のいずれかのキャラクターの全効果適用後の判定終了直後に使用。その判定の5以下のダイス出目を6に、13以上を12に変更し、対象の達成値を再計算する。' } } },
+  { name: '混沌の天災', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '混沌', ranks: { 'なし': { slot: 2, effect: '自身が【混沌】属性の場合のみ取得可能。クリティカルとファンブルをそれぞれ追加で1つずつ決定する。クリティカル値・ファンブル値を修正できない。' } } },
+  { name: '混沌の振る舞い', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '混沌', ranks: { 'なし': { slot: 2, effect: '自身が【混沌】属性の場合のみ取得可能。制限：シナリオ2回。シーン内のいずれかのキャラクターの判定直後に使用し、その判定を振り直させる。振り直し後の達成値を必ず採用する。' } } },
+  { name: '中立の達者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '中立', ranks: { 'なし': { slot: 2, effect: '自身が【中立】属性の場合のみ取得可能。【ラック】の効果に「判定直後に使用。ダイス出目を±1する。ファンブル時は使用不可」を追加する。' } } },
+  { name: '中立の裁定', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '中立', ranks: { 'なし': { slot: 2, effect: '自身が【中立】属性の場合のみ取得可能。制限：シナリオ2回。シーン内のいずれかのキャラクターの判定直後に使用。クリティカルまたはファンブルが出ていた場合、そのクリティカル／ファンブルを打ち消し通常の出目として扱う。' } } },
+  { name: '聖戦なす者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '秩序・善', ranks: { 'なし': { slot: 2, effect: '自身が【秩序・善】属性の場合のみ取得可能。判定直前に、その判定へ+1するか選択できる。使用した判定ではクリティカルは発生しない。元々クリティカルが発生しない判定には使用不可。' } } },
+  { name: '恩恵なす者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '中立・善', ranks: { 'なし': { slot: 2, effect: '自身が【中立・善】属性の場合のみ取得可能。自身の【ラック】の効果を味方陣営のキャラクターにも適用できる。' } } },
+  { name: '至福の者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '混沌・善', ranks: { 'なし': { slot: 2, effect: '自身が【混沌・善】属性の場合のみ取得可能。戦闘フェイズ開始前にラック2点を消費して宣言。自陣営の決闘参加可能キャラクター1体ごとに、敵陣営の決闘参加可能キャラクター1体以上を割り当て強制的に決闘状態にする。敵側対象全員が各ラック1点を消費すれば拒否可能。対象の決闘が終了した場合、生存者はこのスキルで発生中の別の決闘に参戦可能。' } } },
+  { name: '規律ある者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '秩序・中庸', ranks: { 'なし': { slot: 2, effect: '自身が【秩序・中庸】属性の場合のみ取得可能。自身のいるシーンで奇襲攻撃が行われた場合、ラック1点またはHP5点を消費して強制中止できる。奇襲を行う対象はラック1点を消費してこの効果を無効化できる。' } } },
+  { name: '選ばざる者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '中立・中庸', ranks: { 'なし': { slot: 2, effect: '自身が【中立・中庸】属性の場合のみ取得可能。同盟不可。シーン内の任意の陣営をいつでも味方陣営として扱える。ラック3点を消費すると同じフィールド内の全陣営の同盟を解除し、そのシーン終了まで再同盟を禁止できる。' } } },
+  { name: '自由なる者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '混沌・中庸', ranks: { 'なし': { slot: 2, effect: '自身が【混沌・中庸】属性の場合のみ取得可能。シーン内に自身以外の味方陣営が存在しない場合、あらゆる判定を最も高い能力値で行える。' } } },
+  { name: '悪逆の如き者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '秩序・悪', ranks: { 'なし': { slot: 2, effect: '自身が【秩序・悪】属性の場合のみ取得可能。制限：1シーン1回。自身と相手1人の対抗判定の達成値比較直後に使用。自身のダイス出目を相手と同じ値に変更し、達成値を再比較する。変更後の出目がクリティカル値／ファンブル値なら発動する。' } } },
+  { name: '罪なす者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '中立・悪', ranks: { 'なし': { slot: 2, effect: '自身が【中立・悪】属性の場合のみ取得可能。死亡するダメージを受けた際、ラック1点を消費して同じ戦闘エリアの味方陣営キャラクター1人にそのダメージを移し替えられる。' } } },
+  { name: '破壊する者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '混沌・悪', ranks: { 'なし': { slot: 2, effect: '自身が【混沌・悪】属性の場合のみ取得可能。遭遇フェイズ開始直前、ラック1点とラック最大値1点を減らしてシーン参加を拒否できる。その場合、遭遇していない扱いとなりフィールド効果も使用できない。フィールドでラックを回復する効果を使うと最大値は元に戻る。' } } }
 ];
 
     // サーヴァントスキル（ステータススキル＋サーヴァントスキル全9系統）
@@ -2572,7 +2593,7 @@ function makeDefaultChar(role = 'servant', name = '') {
     masterLuckDrive: 0,
     commandSpell: 3,
     npCounterCurrent: 0,
-    masterAlignment: '秩序',
+    masterAlignment: '秩序・中庸',
     masterGender: '',
     svClass: 'セイバー',
     svTrueName: '',
@@ -2741,8 +2762,32 @@ function onServantClassChange() {
   autoSave();
 }
 
+function normalizeMasterAlignment(value) {
+  const valid = ['秩序・善','秩序・中庸','秩序・悪','中立・善','中立・中庸','中立・悪','混沌・善','混沌・中庸','混沌・悪'];
+  if (valid.includes(value)) return value;
+  if (['秩序','中立','混沌'].includes(value)) return `${value}・中庸`;
+  return '秩序・中庸';
+}
+
+function getMasterPolicyAlignment(ch) {
+  return normalizeMasterAlignment(ch?.masterAlignment).split('・')[0];
+}
+
+function isMasterSkillEligible(skill, ch) {
+  if (!skill.requiredAlignment) return true;
+  const alignment = normalizeMasterAlignment(ch?.masterAlignment);
+  const policy = alignment.split('・')[0];
+  return skill.requiredAlignment === policy || skill.requiredAlignment === alignment;
+}
+
+function onMasterAlignmentChange() {
+  autoSave();
+  populateSkillPresets('master');
+}
+
 function populateSkillPresets(role) {
-  const pool = role === 'master' ? MASTER_SKILLS : SERVANT_SKILLS;
+  const ch = getCurrentChar();
+  const pool = role === 'master' ? MASTER_SKILLS.filter(sk => isMasterSkillEligible(sk, ch)) : SERVANT_SKILLS;
   const sel = document.getElementById('skillPresetSelect');
   sel.innerHTML = '';
   pool.forEach((sk, idx) => {
@@ -2768,7 +2813,7 @@ function populateSkillPresets(role) {
 function onSkillPresetChange() {
   const ch = getCurrentChar();
   if (!ch) return;
-  const pool = ch.role === 'master' ? MASTER_SKILLS : SERVANT_SKILLS;
+  const pool = ch.role === 'master' ? MASTER_SKILLS.filter(item => isMasterSkillEligible(item, ch)) : SERVANT_SKILLS;
   const sk = pool[Number(document.getElementById('skillPresetSelect').value) || 0];
   const rankSel = document.getElementById('skillRankSelect');
   rankSel.innerHTML = '';
@@ -2785,7 +2830,7 @@ function onSkillPresetChange() {
 function updateSkillPreview() {
   const ch = getCurrentChar();
   if (!ch) return;
-  const pool = ch.role === 'master' ? MASTER_SKILLS : SERVANT_SKILLS;
+  const pool = ch.role === 'master' ? MASTER_SKILLS.filter(item => isMasterSkillEligible(item, ch)) : SERVANT_SKILLS;
   const sk = pool[Number(document.getElementById('skillPresetSelect').value) || 0];
   const rKey = document.getElementById('skillRankSelect').value;
   const rInfo = sk.ranks[rKey];
@@ -2797,7 +2842,7 @@ function updateSkillPreview() {
 function addSelectedSkill() {
   const ch = getCurrentChar();
   if (!ch) return;
-  const pool = ch.role === 'master' ? MASTER_SKILLS : SERVANT_SKILLS;
+  const pool = ch.role === 'master' ? MASTER_SKILLS.filter(item => isMasterSkillEligible(item, ch)) : SERVANT_SKILLS;
   const sk = pool[Number(document.getElementById('skillPresetSelect').value) || 0];
   const rank = document.getElementById('skillRankSelect').value;
   const option = document.getElementById('skillOptionInput').value.trim();
@@ -2846,6 +2891,7 @@ function renderAcquiredSkills(ch) {
     const def = pool.find(p => p.name === s.name) || { category: 'カスタム', isStatusSkill: false, ranks: {} };
     const rInfo = def.ranks[s.rank] || Object.values(def.ranks)[0] || { slot: 0, effect: '' };
     const totalSlot = (s.isClassSkill || s.autoOwn) ? 0 : (rInfo.slot + (s.extraSlot || 0));
+    const eligibilityWarning = ch.role === 'master' && !isMasterSkillEligible(def, ch) ? '現在の属性では取得条件外' : '';
 
     const div = document.createElement('div');
     div.className = 'added-item';
@@ -2853,7 +2899,7 @@ function renderAcquiredSkills(ch) {
       <div class="item-top">
         <div>
           <span class="item-title">${esc(s.name)}${s.option ? `：${esc(s.option)}` : ''}</span>
-          <span class="item-meta"> [ランク:${esc(s.rank)} / 消費枠:${totalSlot} / ${s.autoOwn ? '初期自動所持' : (s.isClassSkill ? 'クラススキル' : (def.isStatusSkill ? 'ステータススキル' : '通常スキル'))}]</span>
+          <span class="item-meta"> [ランク:${esc(s.rank)} / 消費枠:${totalSlot} / ${s.autoOwn ? '初期自動所持' : (s.isClassSkill ? 'クラススキル' : (def.isStatusSkill ? 'ステータススキル' : '通常スキル'))}] ${eligibilityWarning ? `<strong class=\"over-cap\">${eligibilityWarning}</strong>` : ''}</span>
         </div>
         ${s.autoOwn ? '' : `<button class="btn-remove" onclick="removeSkillAt(${idx})">削除</button>`}
       </div>
@@ -3352,7 +3398,7 @@ function applyCharacterToForm(ch) {
   document.getElementById('commandSpell').value = ch.commandSpell ?? 3;
   document.getElementById('masterLuckDrive').value = ch.masterLuckDrive ?? 0;
 
-  document.getElementById('masterAlignment').value = ch.masterAlignment || '秩序';
+  document.getElementById('masterAlignment').value = normalizeMasterAlignment(ch.masterAlignment);
   document.getElementById('masterGender').value = ch.masterGender || '';
 
   document.getElementById('svClass').value = ch.svClass || 'セイバー';
@@ -3403,7 +3449,7 @@ function autoSave() {
   ch.commandSpell = Number(document.getElementById('commandSpell').value) || 0;
   ch.masterLuckDrive = Number(document.getElementById('masterLuckDrive').value) || 0;
 
-  ch.masterAlignment = document.getElementById('masterAlignment').value;
+  ch.masterAlignment = normalizeMasterAlignment(document.getElementById('masterAlignment').value);
   ch.masterGender = document.getElementById('masterGender').value;
 
   ch.svClass = document.getElementById('svClass').value;
