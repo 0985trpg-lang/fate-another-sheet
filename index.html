@@ -1945,6 +1945,7 @@
     "allowDuplicate": true
   },
   // 属性専用マスタースキル（マスターの属性に応じて取得候補を制限）
+  { name: '異端者', category: '属性専用マスタースキル', isStatusSkill: false, requiredAlignment: ['秩序', '混沌'], ranks: { 'なし': { slot: 2, effect: '【秩序】または【混沌】属性の場合のみ取得可能。自身は【秩序】属性でも【混沌】属性と、【混沌】属性でも【秩序】属性と【同盟】状態になれる。ただし、【中立】属性とは【同盟】状態になれなくなる。' } } },
   { name: '秩序の凡人', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '秩序', ranks: { 'なし': { slot: 2, effect: '自身が【秩序】属性の場合のみ取得可能。全スキル取得後、能力値がD(3)以下ならD(4)へ、B(7)以上ならC(6)へ調整する。能力値の最低値はD(4)、最大値はC(6)。あらゆる効果で最低値がD未満にならない。ステータスを再計算する。' } } },
   { name: '秩序の押し付け', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '秩序', ranks: { 'なし': { slot: 2, effect: '自身が【秩序】属性の場合のみ取得可能。制限：シナリオ2回。シーン内のいずれかのキャラクターの全効果適用後の判定終了直後に使用。その判定の5以下のダイス出目を6に、13以上を12に変更し、対象の達成値を再計算する。' } } },
   { name: '混沌の天災', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '混沌', ranks: { 'なし': { slot: 2, effect: '自身が【混沌】属性の場合のみ取得可能。クリティカルとファンブルをそれぞれ追加で1つずつ決定する。クリティカル値・ファンブル値を修正できない。' } } },
@@ -1959,7 +1960,7 @@
   { name: '自由なる者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '混沌・中庸', ranks: { 'なし': { slot: 2, effect: '自身が【混沌・中庸】属性の場合のみ取得可能。シーン内に自身以外の味方陣営が存在しない場合、あらゆる判定を最も高い能力値で行える。' } } },
   { name: '悪逆の如き者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '秩序・悪', ranks: { 'なし': { slot: 2, effect: '自身が【秩序・悪】属性の場合のみ取得可能。制限：1シーン1回。自身と相手1人の対抗判定の達成値比較直後に使用。自身のダイス出目を相手と同じ値に変更し、達成値を再比較する。変更後の出目がクリティカル値／ファンブル値なら発動する。' } } },
   { name: '罪なす者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '中立・悪', ranks: { 'なし': { slot: 2, effect: '自身が【中立・悪】属性の場合のみ取得可能。死亡するダメージを受けた際、ラック1点を消費して同じ戦闘エリアの味方陣営キャラクター1人にそのダメージを移し替えられる。' } } },
-  { name: '破壊する者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '混沌・悪', ranks: { 'なし': { slot: 2, effect: '自身が【混沌・悪】属性の場合のみ取得可能。遭遇フェイズ開始直前、ラック1点とラック最大値1点を減らしてシーン参加を拒否できる。その場合、遭遇していない扱いとなりフィールド効果も使用できない。フィールドでラックを回復する効果を使うと最大値は元に戻る。' } } }
+  { name: '破壊する者', category: '属性専用マスタースキル', isStatusSkill: true, requiredAlignment: '混沌・悪', ranks: { 'なし': { slot: 2, effect: '自身が【混沌・悪】属性の場合のみ取得可能。遭遇フェイズ開始直前、ラック1点とラック最大値1点を減らしてシーン参加を拒否できる。その場合、遭遇していない扱いとなりフィールド効果も使用できない。フィールドでラックを回復する効果を使うと最大値は元に戻る。' } } },
 ];
 
     // サーヴァントスキル（ステータススキル＋サーヴァントスキル全9系統）
@@ -2777,7 +2778,10 @@ function isMasterSkillEligible(skill, ch) {
   if (!skill.requiredAlignment) return true;
   const alignment = normalizeMasterAlignment(ch?.masterAlignment);
   const policy = alignment.split('・')[0];
-  return skill.requiredAlignment === policy || skill.requiredAlignment === alignment;
+  const required = Array.isArray(skill.requiredAlignment)
+    ? skill.requiredAlignment
+    : [skill.requiredAlignment];
+  return required.includes(policy) || required.includes(alignment);
 }
 
 function onMasterAlignmentChange() {
