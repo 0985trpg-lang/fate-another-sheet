@@ -492,6 +492,61 @@
       margin-bottom: 10px;
     }
 
+    .np-head-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      flex: 1;
+    }
+
+    .np-sub-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.7fr 0.8fr 1.6fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .np-skill-adder {
+      display: grid;
+      grid-template-columns: 2fr 1.2fr auto;
+      gap: 8px;
+      align-items: end;
+      margin-top: 12px;
+      margin-bottom: 8px;
+    }
+
+    .np-total {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .np-total .rank-pill { background: var(--bg-input); color: var(--text-muted); border-color: var(--border); }
+
+    .np-skill-opt {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .np-skill-opt input { flex: 1; padding: 5px 9px; font-size: 0.8rem; }
+    .np-skill-opt label { font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; }
+    .np-skill-opt select { padding: 4px 8px; font-size: 0.8rem; }
+
+    .np-memo { margin-top: 10px; }
+    .np-memo textarea { width: 100%; min-height: 70px; resize: vertical; }
+
+    .np-empty { font-size: 0.82rem; color: var(--text-muted); padding: 6px 2px; }
+
+    @media (max-width: 820px) {
+      .np-head-grid { grid-template-columns: 1fr 1fr; }
+      .np-sub-grid { grid-template-columns: 1fr 1fr; }
+      .np-skill-adder { grid-template-columns: 1fr; }
+    }
+
     .chip-row {
       display: flex;
       flex-wrap: wrap;
@@ -2609,7 +2664,7 @@ function makeDefaultChar(role = 'servant', name = '') {
     masterSkillAllocation: { 筋力: 0, 耐久: 0, 敏捷: 0, 魔力: 0, 幸運: 0 },
     skills: defaultSkills,
     counterSkills: [],
-    nps: isMaster ? [] : [{ name: '約束された勝利の剣', system: '攻撃型', skillNames: ['大威力攻撃'] }],
+    nps: isMaster ? [] : [makeNp('約束された勝利の剣', '攻撃型', ['大威力攻撃'])],
     wishText: '',
     openingText: '',
     goodEndText: '',
@@ -2963,11 +3018,58 @@ function renderCounterSkills(ch) {
   });
 }
 
+const NP_SYSTEMS = ['攻撃型', '防御型', '特殊型', '常時型', '召喚型'];
+const NP_RANKS = ['', 'E', 'D', 'C', 'B', 'A', 'A+', 'A++', 'EX'];
+const NP_RANGES = ['', '対人', '対軍', '対城', '対界', '対己', '対人・対軍', 'その他'];
+const NP_NON_CONSTANT_ONLY = ['霊基昇華', '発動条件', '使用後消滅'];
+
+function makeNp(name, system, skillNames) {
+  return {
+    name: name || '新規宝具',
+    ruby: '',
+    system: system || '攻撃型',
+    rank: '',
+    range: '',
+    target: '',
+    skillNames: skillNames || [],
+    skillOptions: {},
+    skillExtra: {},
+    memo: ''
+  };
+}
+
+function ensureNp(np) {
+  np.ruby = np.ruby || '';
+  np.rank = np.rank || '';
+  np.range = np.range || '';
+  np.target = np.target || '';
+  np.skillNames = np.skillNames || [];
+  np.skillOptions = np.skillOptions || {};
+  np.skillExtra = np.skillExtra || {};
+  np.memo = np.memo || '';
+  return np;
+}
+
+function npSkillSelectable(np, sk) {
+  if (sk.type !== '汎用' && sk.type !== np.system) return false;
+  if (np.system === '常時型' && NP_NON_CONSTANT_ONLY.includes(sk.name)) return false;
+  return true;
+}
+
+function npSkillMeta(sk, extra) {
+  const slot = sk.slot + (extra || 0);
+  const parts = [`系統:${sk.type === '汎用' ? '汎用' : sk.type}`, `消費宝具枠:${slot}`];
+  if (sk.type === '常時型') parts.push(`魔力の器-${sk.vesselCost || 0}`);
+  else parts.push(`消費カウンター:${sk.counter}`);
+  if (sk.type === '常時型' && sk.vesselCost === 0) parts[2] = '魔力の器-0';
+  return parts.join(' / ');
+}
+
 function addNoblePhantasm() {
   const ch = getCurrentChar();
   if (!ch || ch.role !== 'servant') return;
   ch.nps = ch.nps || [];
-  ch.nps.push({ name: '新規宝具', system: '攻撃型', skillNames: [] });
+  ch.nps.push(makeNp('新規宝具', '攻撃型', []));
   renderNps(ch);
   recalcAll();
   autoSave();
@@ -2982,79 +3084,228 @@ function removeNpAt(idx) {
   autoSave();
 }
 
+function npWarnings(ch, np) {
+  const w = [];
+  const names = np.skillNames || [];
+  if (names.includes('断絶障壁') && names.includes('呪的防御')) w.push('〈断絶障壁〉と〈呪的防御〉は同時に取得できません');
+  if (names.includes('使用後消滅')) {
+    const bad = (ch.counterSkills || []).filter(c => ['幻素保有', '魔力貯蔵炉', '瞬発精製'].includes(c.name)).map(c => c.name);
+    if (bad.length) w.push(`〈使用後消滅〉は〈${bad.join('〉〈')}〉と併用できません`);
+  }
+  return w;
+}
+
 function renderNps(ch) {
   const wrap = document.getElementById('npList');
   wrap.innerHTML = '';
-  const nps = ch.nps || [];
+  const nps = (ch.nps || []).map(ensureNp);
+
+  if (nps.length === 0) {
+    wrap.innerHTML = '<div class="np-empty">宝具がありません。「＋ 宝具を追加」から作成してください。</div>';
+    return;
+  }
 
   nps.forEach((np, nIdx) => {
-    const available = NP_SKILLS.filter(s => s.type === '汎用' || s.type === np.system);
-    let sumSlot = 0;
-    let sumCounter = 0;
-    let sumVesselCost = 0;
-    (np.skillNames || []).forEach(sn => {
+    const taken = np.skillNames || [];
+    const hasEternal = taken.includes('霊基昇華');
+    let sumSlot = 0, sumCounter = 0, sumVessel = 0;
+    taken.forEach(sn => {
       const sk = NP_SKILLS.find(x => x.name === sn);
-      if (sk) {
-        sumSlot += sk.slot;
-        sumCounter += sk.counter;
-        sumVesselCost += sk.vesselCost;
-      }
+      if (!sk) return;
+      sumSlot += sk.slot + (np.skillExtra[sn] || 0);
+      sumCounter += sk.counter;
+      sumVessel += sk.vesselCost || 0;
     });
+    if (hasEternal) sumCounter = 0;
+
+    const selectable = NP_SKILLS.filter(sk => npSkillSelectable(np, sk) && !taken.includes(sk.name));
+    const generic = selectable.filter(sk => sk.type === '汎用');
+    const typed = selectable.filter(sk => sk.type !== '汎用');
+    const optHtml = sk => {
+      const m = sk.type === '常時型' ? `枠${sk.slot}/器-${sk.vesselCost || 0}` : `枠${sk.slot}/C${sk.counter}`;
+      return `<option value="${esc(sk.name)}">${esc(sk.name)}（${m}）</option>`;
+    };
+
+    const warns = npWarnings(ch, np);
+
+    const skillItems = taken.map(sn => {
+      const sk = NP_SKILLS.find(x => x.name === sn);
+      if (!sk) return '';
+      const extra = np.skillExtra[sn] || 0;
+      const opt = np.skillOptions[sn] || '';
+      let metaCounter = '';
+      let effText = sk.effect;
+      if (sn === '使用後消滅') {
+        const c = extra >= 2 ? 18 : extra === 1 ? 11 : 5;
+        effText += `（現在の専用カウンター:${c}点）`;
+      }
+      const counterShown = sk.type === '常時型' ? `魔力の器-${sk.vesselCost || 0}` : `消費カウンター:${hasEternal ? '0（霊基昇華）' : sk.counter}`;
+      return `
+        <div class="added-item">
+          <div class="item-top">
+            <div>
+              <span class="item-title">${esc(sk.name)}${opt ? `：${esc(opt)}` : ''}</span>
+              <span class="item-meta"> [${esc(sk.type)} / 消費宝具枠:${sk.slot + extra} / ${counterShown}]</span>
+            </div>
+            <button class="btn-remove" onclick="removeNpSkill(${nIdx}, '${esc(sn)}')">削除</button>
+          </div>
+          <div class="item-effect">${esc(effText)}</div>
+          <div class="np-skill-opt">
+            <label>対象・補足</label>
+            <input type="text" value="${esc(opt)}" placeholder="例：筋力 / 秩序 / 対象クラス など" oninput="updateNpSkillOption(${nIdx}, '${esc(sn)}', this.value)">
+            ${sn === '使用後消滅' ? `
+              <label>追加枠</label>
+              <select onchange="updateNpSkillExtra(${nIdx}, '${esc(sn)}', this.value)">
+                ${[0, 1, 2].map(n => `<option value="${n}" ${extra === n ? 'selected' : ''}>+${n}</option>`).join('')}
+              </select>` : ''}
+          </div>
+        </div>`;
+    }).join('');
 
     const div = document.createElement('div');
     div.className = 'np-card';
     div.innerHTML = `
       <div class="item-top">
-        <div class="row-2" style="flex: 1; margin-right: 8px;">
-          <input type="text" value="${esc(np.name)}" placeholder="宝具名" oninput="updateNpName(${nIdx}, this.value)">
+        <div class="np-head-grid">
+          <input type="text" value="${esc(np.name)}" placeholder="宝具名" oninput="updateNpField(${nIdx}, 'name', this.value)">
+          <input type="text" value="${esc(np.ruby)}" placeholder="読み（ルビ）" oninput="updateNpField(${nIdx}, 'ruby', this.value)">
           <select onchange="updateNpSystem(${nIdx}, this.value)">
-            ${['攻撃型', '防御型', '特殊型', '常時型', '召喚型'].map(sys =>
-              `<option value="${sys}" ${np.system === sys ? 'selected' : ''}>${sys}宝具</option>`
-            ).join('')}
+            ${NP_SYSTEMS.map(sys => `<option value="${sys}" ${np.system === sys ? 'selected' : ''}>${sys}宝具</option>`).join('')}
           </select>
         </div>
-        <span class="item-meta">宝具枠:${sumSlot} ／ 合計宝具カウンター:${sumCounter}${sumVesselCost ? ` ／ 魔力の器-${sumVesselCost}` : ''}</span>
         <button class="btn-remove" onclick="removeNpAt(${nIdx})">削除</button>
       </div>
-      <div class="chip-row" style="margin-top: 8px;">
-        ${available.map(sk => {
-          const checked = (np.skillNames || []).includes(sk.name);
-          const meta = sk.type === '常時型' ? `枠${sk.slot}/器-${sk.vesselCost}` : `枠${sk.slot}/C${sk.counter}`;
-          return `<label class="chip-label" title="${esc(sk.effect)}">
-            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleNpSkill(${nIdx}, '${esc(sk.name)}', this.checked)">
-            ${esc(sk.name)} (${meta})
-          </label>`;
-        }).join('')}
+
+      <div class="np-sub-grid">
+        <div class="field">
+          <label>宝具ランク</label>
+          <select onchange="updateNpField(${nIdx}, 'rank', this.value)">
+            ${NP_RANKS.map(r => `<option value="${r}" ${np.rank === r ? 'selected' : ''}>${r || '指定なし'}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label>種別</label>
+          <select onchange="updateNpField(${nIdx}, 'range', this.value)">
+            ${NP_RANGES.map(r => `<option value="${r}" ${np.range === r ? 'selected' : ''}>${r || '指定なし'}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field" style="grid-column: span 2;">
+          <label>対象・範囲・使用条件の補足</label>
+          <input type="text" value="${esc(np.target)}" placeholder="例：同エリア全敵対キャラ / 戦闘開始時のみ など" oninput="updateNpField(${nIdx}, 'target', this.value)">
+        </div>
+      </div>
+
+      <div class="np-total">
+        <span class="rank-pill">宝具枠 ${sumSlot}</span>
+        <span class="rank-pill">合計宝具カウンター ${sumCounter}${hasEternal ? '（霊基昇華で0）' : ''}</span>
+        ${sumVessel ? `<span class="rank-pill">魔力の器 -${sumVessel}</span>` : ''}
+        <span class="rank-pill">スキル数 ${taken.length}</span>
+      </div>
+      ${warns.length ? `<div class="item-meta over-cap" style="margin-top:6px;">⚠ ${warns.map(esc).join(' ／ ')}</div>` : ''}
+
+      <div class="np-skill-adder">
+        <div class="field">
+          <label>宝具スキル選択（${esc(np.system)}宝具で取得可能なもの）</label>
+          <select id="npSkillSel_${nIdx}" onchange="previewNpSkill(${nIdx})">
+            ${generic.length ? `<optgroup label="汎用宝具スキル">${generic.map(optHtml).join('')}</optgroup>` : ''}
+            ${typed.length ? `<optgroup label="${esc(np.system)}宝具スキル">${typed.map(optHtml).join('')}</optgroup>` : ''}
+          </select>
+        </div>
+        <div class="field">
+          <label>対象・補足指定</label>
+          <input type="text" id="npSkillOpt_${nIdx}" placeholder="例：筋力 / 秩序 / 炎">
+        </div>
+        <button class="primary" onclick="addNpSkill(${nIdx})">追加</button>
+      </div>
+      <div class="effect-preview" id="npSkillPrev_${nIdx}"></div>
+
+      <div class="added-list">
+        ${skillItems || '<div class="np-empty">この宝具にはまだ宝具スキルがありません。</div>'}
+      </div>
+
+      <div class="field np-memo">
+        <label>宝具メモ（どんな宝具か・演出・設定など自由記入）</label>
+        <textarea placeholder="例：聖剣に溜め込んだ光を解き放つ斬撃。発動時は詠唱あり。" oninput="updateNpField(${nIdx}, 'memo', this.value)">${esc(np.memo)}</textarea>
       </div>
     `;
     wrap.appendChild(div);
+    previewNpSkill(nIdx);
   });
 }
 
-function updateNpName(idx, val) {
+function previewNpSkill(nIdx) {
+  const ch = getCurrentChar();
+  const sel = document.getElementById(`npSkillSel_${nIdx}`);
+  const box = document.getElementById(`npSkillPrev_${nIdx}`);
+  if (!ch || !sel || !box) return;
+  const sk = NP_SKILLS.find(x => x.name === sel.value);
+  box.textContent = sk ? `${npSkillMeta(sk, 0)}　｜　${sk.effect}` : '追加できる宝具スキルがありません。';
+}
+
+function addNpSkill(nIdx) {
+  const ch = getCurrentChar();
+  if (!ch || !ch.nps[nIdx]) return;
+  const np = ensureNp(ch.nps[nIdx]);
+  const name = (document.getElementById(`npSkillSel_${nIdx}`) || {}).value;
+  if (!name) { showToast('追加できる宝具スキルがありません'); return; }
+  if (np.skillNames.includes(name)) { showToast(`「${name}」は既に取得済みです`); return; }
+  const opt = (document.getElementById(`npSkillOpt_${nIdx}`).value || '').trim();
+  np.skillNames.push(name);
+  if (opt) np.skillOptions[name] = opt;
+  renderNps(ch);
+  recalcAll();
+  autoSave();
+}
+
+function removeNpSkill(nIdx, skillName) {
+  const ch = getCurrentChar();
+  if (!ch || !ch.nps[nIdx]) return;
+  const np = ensureNp(ch.nps[nIdx]);
+  np.skillNames = np.skillNames.filter(n => n !== skillName);
+  delete np.skillOptions[skillName];
+  delete np.skillExtra[skillName];
+  renderNps(ch);
+  recalcAll();
+  autoSave();
+}
+
+function updateNpSkillOption(nIdx, skillName, val) {
+  const ch = getCurrentChar();
+  if (!ch || !ch.nps[nIdx]) return;
+  ensureNp(ch.nps[nIdx]).skillOptions[skillName] = val;
+  autoSave();
+}
+
+function updateNpSkillExtra(nIdx, skillName, val) {
+  const ch = getCurrentChar();
+  if (!ch || !ch.nps[nIdx]) return;
+  ensureNp(ch.nps[nIdx]).skillExtra[skillName] = Number(val) || 0;
+  renderNps(ch);
+  recalcAll();
+  autoSave();
+}
+
+function updateNpField(idx, key, val) {
   const ch = getCurrentChar();
   if (!ch || !ch.nps[idx]) return;
-  ch.nps[idx].name = val;
+  ch.nps[idx][key] = val;
+  if (key === 'name') recalcAll();
   autoSave();
 }
 
 function updateNpSystem(idx, sys) {
   const ch = getCurrentChar();
   if (!ch || !ch.nps[idx]) return;
-  ch.nps[idx].system = sys;
-  ch.nps[idx].skillNames = [];
-  renderNps(ch);
-  recalcAll();
-  autoSave();
-}
-
-function toggleNpSkill(nIdx, skillName, checked) {
-  const ch = getCurrentChar();
-  if (!ch || !ch.nps[nIdx]) return;
-  const set = new Set(ch.nps[nIdx].skillNames || []);
-  if (checked) set.add(skillName);
-  else set.delete(skillName);
-  ch.nps[nIdx].skillNames = [...set];
+  const np = ensureNp(ch.nps[idx]);
+  const changed = np.system !== sys;
+  if (changed && np.skillNames.length && !confirm('系統を変更すると、取得済みの宝具スキルがリセットされます。よろしいですか？')) {
+    renderNps(ch);
+    return;
+  }
+  np.system = sys;
+  np.skillNames = [];
+  np.skillOptions = {};
+  np.skillExtra = {};
   renderNps(ch);
   recalcAll();
   autoSave();
@@ -3192,7 +3443,7 @@ function recalcAll() {
       (np.skillNames || []).forEach(sn => {
         const sk = NP_SKILLS.find(x => x.name === sn);
         if (!sk) return;
-        npSlotUsed += sk.slot;
+        npSlotUsed += sk.slot + ((np.skillExtra && np.skillExtra[sn]) || 0);
         constantVesselCost += sk.vesselCost || 0;
         if (sk.name === '複数取得') multiNpCount += 1;
         if (sk.name === 'サモン：ジャバウォック') {
@@ -3377,7 +3628,11 @@ function updateChatPalette(ch, finalStats, maxHp, maxVessel, luckVal, luckDriveV
   });
   if (ch.role === 'servant') {
     (ch.nps || []).forEach(np => {
-      lines.push(`【宝具解放：${np.name}（${np.system}）】`);
+      const sks = (np.skillNames || []).map(n => {
+        const o = (np.skillOptions || {})[n];
+        return o ? `${n}：${o}` : n;
+      });
+      lines.push(`【宝具解放：${np.name}（${np.system}${np.rank ? '／' + np.rank : ''}）${sks.length ? '／' + sks.join('・') : ''}】`);
     });
   }
   document.getElementById('chatPalette').value = lines.join('\n');
